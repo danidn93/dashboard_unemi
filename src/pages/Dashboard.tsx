@@ -7,8 +7,7 @@ import { Button } from "@/components/ui/button";
 import { ArrowLeft, Share2, FileDown } from "lucide-react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
-import jsPDF from "jspdf";
-import html2canvas from "html2canvas";
+import { generarReportePDF } from "@/lib/pdfGenerator";
 import {
   BarChart,
   Bar,
@@ -109,38 +108,27 @@ const Dashboard = () => {
 
   const generatePDF = async () => {
     try {
-      toast.info("Generando PDF...");
-      const element = document.getElementById("dashboard-content");
-      if (!element) return;
-
-      const canvas = await html2canvas(element, {
-        scale: 2,
-        logging: false,
-        useCORS: true
+      toast.info("Generando PDF profesional...");
+      
+      // Preparar datos para el PDF
+      const criteriosData = mockDashboardData.criterios.map((nombre, idx) => ({
+        nombre,
+        valor: carreraData.criterios[idx] || 0
+      }));
+      
+      await generarReportePDF({
+        facultad: facultadData.nombre,
+        carrera: carreraData.nombre,
+        periodo: "1S-2025",
+        muestra: 900,
+        criterios: criteriosData,
+        promedioGeneral: carreraData.total / 20, // Convertir de porcentaje a escala 1-5
+        porcentajeSatisfaccion: carreraData.total
       });
-
-      const imgData = canvas.toDataURL("image/png");
-      const pdf = new jsPDF("p", "mm", "a4");
-      const imgWidth = 210;
-      const imgHeight = (canvas.height * imgWidth) / canvas.width;
-      
-      let heightLeft = imgHeight;
-      let position = 0;
-      
-      pdf.addImage(imgData, "PNG", 0, position, imgWidth, imgHeight);
-      heightLeft -= 297;
-      
-      while (heightLeft >= 0) {
-        position = heightLeft - imgHeight;
-        pdf.addPage();
-        pdf.addImage(imgData, "PNG", 0, position, imgWidth, imgHeight);
-        heightLeft -= 297;
-      }
-      
-      pdf.save(`reporte-evaluacion-${carreraData.nombre}.pdf`);
       
       toast.success("PDF generado correctamente");
     } catch (error) {
+      console.error("Error generando PDF:", error);
       toast.error("Error al generar el PDF");
     }
   };
