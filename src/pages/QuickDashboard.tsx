@@ -47,7 +47,7 @@ const QuickDashboard = () => {
   };
 
   const getUniqueValues = (column: string) => {
-    return [...new Set(data.map(row => row[column]?.toString()).filter(Boolean))];
+    return [...new Set(data.map(row => row[column]?.toString()).filter(val => val && val.trim() !== ""))];
   };
 
   const getChartData = () => {
