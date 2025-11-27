@@ -4,6 +4,10 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Index from "./pages/Index";
+import Datasets from "./pages/Datasets";
+import CreateDataset from "./pages/CreateDataset";
+import DatasetVersions from "./pages/DatasetVersions";
+import CreateVersion from "./pages/CreateVersion";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -16,6 +20,10 @@ const App = () => (
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<Index />} />
+          <Route path="/datasets" element={<Datasets />} />
+          <Route path="/datasets/create" element={<CreateDataset />} />
+          <Route path="/datasets/:datasetId/versions" element={<DatasetVersions />} />
+          <Route path="/datasets/:datasetId/versions/create" element={<CreateVersion />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>
