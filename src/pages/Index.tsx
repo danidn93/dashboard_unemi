@@ -1,10 +1,8 @@
-import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { BarChart3, Database, FileSpreadsheet } from "lucide-react";
 
 const Index = () => {
-  const navigate = useNavigate();
-
   return (
     <div className="min-h-screen bg-gradient-to-br from-primary via-primary to-secondary flex items-center justify-center p-6">
       <div className="max-w-4xl mx-auto text-center space-y-8">
@@ -44,13 +42,14 @@ const Index = () => {
           </div>
         </div>
 
-        <Button
-          onClick={() => navigate("/datasets")}
-          size="lg"
-          className="bg-accent hover:bg-accent/90 text-accent-foreground text-lg px-8 py-6 shadow-glow hover:scale-105 transition-all"
-        >
-          Comenzar
-        </Button>
+        <Link to="/datasets">
+          <Button
+            size="lg"
+            className="bg-accent hover:bg-accent/90 text-accent-foreground text-lg px-8 py-6 shadow-glow hover:scale-105 transition-all"
+          >
+            Comenzar
+          </Button>
+        </Link>
       </div>
     </div>
   );
