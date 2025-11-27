@@ -2,7 +2,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Plus, FileText, ExternalLink } from "lucide-react";
+import { ArrowLeft, Plus, FileText, ExternalLink, Share2 } from "lucide-react";
 
 interface Version {
   id: string;
@@ -92,13 +92,23 @@ const DatasetVersions = () => {
                     </CardDescription>
                   </div>
                   {version.status === "ready" && (
-                    <Button
-                      onClick={() => navigate(`/dashboard/${datasetId}/${version.id}`)}
-                      className="bg-secondary hover:bg-secondary/90"
-                    >
-                      <ExternalLink className="mr-2 h-4 w-4" />
-                      Ver Dashboard
-                    </Button>
+                    <div className="flex gap-2">
+                      <Button
+                        onClick={() => navigate(`/datasets/${datasetId}/versions/${version.id}/dashboard`)}
+                        className="bg-secondary hover:bg-secondary/90"
+                      >
+                        <ExternalLink className="mr-2 h-4 w-4" />
+                        Ver Dashboard
+                      </Button>
+                      <Button
+                        onClick={() => navigate(`/datasets/${datasetId}/versions/${version.id}/share-links`)}
+                        variant="outline"
+                        className="border-accent text-accent hover:bg-accent/10"
+                      >
+                        <Share2 className="mr-2 h-4 w-4" />
+                        Links
+                      </Button>
+                    </div>
                   )}
                 </div>
               </CardHeader>
