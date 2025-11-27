@@ -4,6 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { ArrowLeft, Share2, FileDown } from "lucide-react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
@@ -63,6 +64,9 @@ const Dashboard = () => {
   const { datasetId, versionId } = useParams();
   const [selectedFacultad, setSelectedFacultad] = useState(0);
   const [selectedCarrera, setSelectedCarrera] = useState(0);
+  const [pdfDialogOpen, setPdfDialogOpen] = useState(false);
+  const [pdfFacultadIdx, setPdfFacultadIdx] = useState(0);
+  const [pdfCarreraIdx, setPdfCarreraIdx] = useState(0);
 
   const globalPercentage = useMemo(() => {
     const total = mockDashboardData.facultades.reduce((sum, f) => sum + f.total, 0);
@@ -110,22 +114,26 @@ const Dashboard = () => {
     try {
       toast.info("Generando PDF profesional...");
       
+      const facultadSeleccionada = mockDashboardData.facultades[pdfFacultadIdx];
+      const carreraSeleccionada = facultadSeleccionada.carreras[pdfCarreraIdx];
+      
       // Preparar datos para el PDF
       const criteriosData = mockDashboardData.criterios.map((nombre, idx) => ({
         nombre,
-        valor: carreraData.criterios[idx] || 0
+        valor: carreraSeleccionada.criterios[idx] || 0
       }));
       
       await generarReportePDF({
-        facultad: facultadData.nombre,
-        carrera: carreraData.nombre,
+        facultad: facultadSeleccionada.nombre,
+        carrera: carreraSeleccionada.nombre,
         periodo: "1S-2025",
         muestra: 900,
         criterios: criteriosData,
-        promedioGeneral: carreraData.total / 20, // Convertir de porcentaje a escala 1-5
-        porcentajeSatisfaccion: carreraData.total
+        promedioGeneral: carreraSeleccionada.total / 20, // Convertir de porcentaje a escala 1-5
+        porcentajeSatisfaccion: carreraSeleccionada.total
       });
       
+      setPdfDialogOpen(false);
       toast.success("PDF generado correctamente");
     } catch (error) {
       console.error("Error generando PDF:", error);
@@ -143,10 +151,67 @@ const Dashboard = () => {
               Volver a Versiones
             </Button>
           </Link>
-          <Button onClick={generatePDF} className="bg-accent hover:bg-accent/90 text-accent-foreground">
-            <FileDown className="mr-2 h-4 w-4" />
-            Generar PDF
-          </Button>
+          
+          <Dialog open={pdfDialogOpen} onOpenChange={setPdfDialogOpen}>
+            <DialogTrigger asChild>
+              <Button className="bg-accent hover:bg-accent/90 text-accent-foreground">
+                <FileDown className="mr-2 h-4 w-4" />
+                Generar PDF
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-md">
+              <DialogHeader>
+                <DialogTitle>Generar Reporte PDF</DialogTitle>
+                <DialogDescription>
+                  Selecciona la facultad y carrera para generar el reporte de satisfacción estudiantil
+                </DialogDescription>
+              </DialogHeader>
+              <div className="space-y-4 py-4">
+                <div className="space-y-2">
+                  <label className="text-sm font-semibold">Facultad:</label>
+                  <Select 
+                    value={pdfFacultadIdx.toString()} 
+                    onValueChange={(v) => {
+                      setPdfFacultadIdx(parseInt(v));
+                      setPdfCarreraIdx(0);
+                    }}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {mockDashboardData.facultades.map((fac, idx) => (
+                        <SelectItem key={idx} value={idx.toString()}>
+                          {fac.nombre}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                
+                <div className="space-y-2">
+                  <label className="text-sm font-semibold">Carrera:</label>
+                  <Select value={pdfCarreraIdx.toString()} onValueChange={(v) => setPdfCarreraIdx(parseInt(v))}>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {mockDashboardData.facultades[pdfFacultadIdx].carreras.map((car, idx) => (
+                        <SelectItem key={idx} value={idx.toString()}>
+                          {car.nombre} ({car.total}%)
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                
+                <Button onClick={generatePDF} className="w-full">
+                  <FileDown className="mr-2 h-4 w-4" />
+                  Generar Reporte
+                </Button>
+              </div>
+            </DialogContent>
+          </Dialog>
         </div>
 
         <div id="dashboard-content">
