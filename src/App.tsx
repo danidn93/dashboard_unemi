@@ -8,6 +8,8 @@ import Datasets from "./pages/Datasets";
 import CreateDataset from "./pages/CreateDataset";
 import DatasetVersions from "./pages/DatasetVersions";
 import CreateVersion from "./pages/CreateVersion";
+import Dashboard from "./pages/Dashboard";
+import ShareLinks from "./pages/ShareLinks";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -24,6 +26,8 @@ const App = () => (
           <Route path="/datasets/create" element={<CreateDataset />} />
           <Route path="/datasets/:datasetId/versions" element={<DatasetVersions />} />
           <Route path="/datasets/:datasetId/versions/create" element={<CreateVersion />} />
+          <Route path="/datasets/:datasetId/versions/:versionId/dashboard" element={<Dashboard />} />
+          <Route path="/datasets/:datasetId/versions/:versionId/share-links" element={<ShareLinks />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>
