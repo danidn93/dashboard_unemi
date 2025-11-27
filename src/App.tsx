@@ -4,6 +4,8 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Index from "./pages/Index";
+import Login from "./pages/Login";
+import QuickDashboard from "./pages/QuickDashboard";
 import Datasets from "./pages/Datasets";
 import CreateDataset from "./pages/CreateDataset";
 import DatasetVersions from "./pages/DatasetVersions";
@@ -22,7 +24,9 @@ const App = () => (
       <Sonner />
       <BrowserRouter>
         <Routes>
+          <Route path="/login" element={<Login />} />
           <Route path="/" element={<Index />} />
+          <Route path="/quick-dashboard" element={<QuickDashboard />} />
           <Route path="/datasets" element={<Datasets />} />
           <Route path="/datasets/create" element={<CreateDataset />} />
           <Route path="/datasets/:datasetId/versions" element={<DatasetVersions />} />
