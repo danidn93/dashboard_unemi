@@ -25,10 +25,13 @@ const QuickDashboard = () => {
       skipEmptyLines: true,
       complete: (results) => {
         const parsedData = results.data as any[];
-        const cols = Object.keys(parsedData[0] || {}).filter(key => key.trim() !== "");
+        // Filter out empty headers and trim whitespace
+        const cols = Object.keys(parsedData[0] || {}).filter(key => key && key.trim() !== "");
         
         setHeaders(cols);
         setData(parsedData);
+        setChartColumn("");
+        setSelectedFilters({});
         toast.success(`Archivo cargado: ${parsedData.length} registros`);
       },
       error: () => {
@@ -40,7 +43,7 @@ const QuickDashboard = () => {
   const getFilteredData = () => {
     return data.filter(row => {
       return Object.entries(selectedFilters).every(([key, value]) => {
-        if (!value) return true;
+        if (!value || value === "all") return true;
         return row[key]?.toString() === value;
       });
     });
@@ -121,14 +124,14 @@ const QuickDashboard = () => {
                     <div key={header} className="space-y-2">
                       <label className="text-sm font-medium">{header}</label>
                       <Select
-                        value={selectedFilters[header] || ""}
+                        value={selectedFilters[header] || "all"}
                         onValueChange={(value) => setSelectedFilters(prev => ({ ...prev, [header]: value }))}
                       >
                         <SelectTrigger>
                           <SelectValue placeholder="Todos" />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="">Todos</SelectItem>
+                          <SelectItem value="all">Todos</SelectItem>
                           {getUniqueValues(header).map(value => (
                             <SelectItem key={value} value={value}>
                               {value}
