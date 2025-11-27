@@ -83,11 +83,13 @@ const ColumnSelectionStep = ({
               <SelectValue placeholder="Selecciona la columna de Facultad" />
             </SelectTrigger>
             <SelectContent>
-              {wizardData.headers.map((header, index) => (
-                <SelectItem key={index} value={header}>
-                  {header}
-                </SelectItem>
-              ))}
+              {wizardData.headers
+                .filter(header => header && header.trim() !== '')
+                .map((header, index) => (
+                  <SelectItem key={index} value={header}>
+                    {header}
+                  </SelectItem>
+                ))}
             </SelectContent>
           </Select>
           {facultadColumn && facultadColumn !== wizardData.facultadColumn && (
@@ -109,11 +111,13 @@ const ColumnSelectionStep = ({
               <SelectValue placeholder="Selecciona la columna de Carrera" />
             </SelectTrigger>
             <SelectContent>
-              {wizardData.headers.map((header, index) => (
-                <SelectItem key={index} value={header}>
-                  {header}
-                </SelectItem>
-              ))}
+              {wizardData.headers
+                .filter(header => header && header.trim() !== '')
+                .map((header, index) => (
+                  <SelectItem key={index} value={header}>
+                    {header}
+                  </SelectItem>
+                ))}
             </SelectContent>
           </Select>
           {carreraColumn && carreraColumn !== wizardData.carreraColumn && (
