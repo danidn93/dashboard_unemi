@@ -4,8 +4,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Share2 } from "lucide-react";
+import { ArrowLeft, Share2, FileDown } from "lucide-react";
 import { Link } from "react-router-dom";
+import { toast } from "sonner";
+import jsPDF from "jspdf";
+import html2canvas from "html2canvas";
 import {
   BarChart,
   Bar,
@@ -104,30 +107,75 @@ const Dashboard = () => {
 
   const COLORS = ['hsl(var(--primary))', 'hsl(var(--accent))', 'hsl(var(--secondary))', '#4597bf'];
 
+  const generatePDF = async () => {
+    try {
+      toast.info("Generando PDF...");
+      const element = document.getElementById("dashboard-content");
+      if (!element) return;
+
+      const canvas = await html2canvas(element, {
+        scale: 2,
+        logging: false,
+        useCORS: true
+      });
+
+      const imgData = canvas.toDataURL("image/png");
+      const pdf = new jsPDF("p", "mm", "a4");
+      const imgWidth = 210;
+      const imgHeight = (canvas.height * imgWidth) / canvas.width;
+      
+      let heightLeft = imgHeight;
+      let position = 0;
+      
+      pdf.addImage(imgData, "PNG", 0, position, imgWidth, imgHeight);
+      heightLeft -= 297;
+      
+      while (heightLeft >= 0) {
+        position = heightLeft - imgHeight;
+        pdf.addPage();
+        pdf.addImage(imgData, "PNG", 0, position, imgWidth, imgHeight);
+        heightLeft -= 297;
+      }
+      
+      pdf.save(`reporte-evaluacion-${carreraData.nombre}.pdf`);
+      
+      toast.success("PDF generado correctamente");
+    } catch (error) {
+      toast.error("Error al generar el PDF");
+    }
+  };
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-primary via-primary to-secondary p-6">
       <div className="max-w-7xl mx-auto">
-        <Link to={`/datasets/${datasetId}/versions`}>
-          <Button variant="ghost" className="mb-6 text-primary-foreground hover:bg-primary-foreground/10">
-            <ArrowLeft className="mr-2 h-4 w-4" />
-            Volver a Versiones
-          </Button>
-        </Link>
-
-        <div className="flex justify-between items-start mb-8">
-          <div>
-            <h1 className="text-4xl font-bold text-primary-foreground mb-2">
-              Dashboard de Evaluación
-            </h1>
-            <p className="text-primary-foreground/80">Análisis de Facultades y Carreras</p>
-          </div>
-          <Link to={`/datasets/${datasetId}/versions/${versionId}/share-links`}>
-            <Button className="bg-accent hover:bg-accent/90 text-accent-foreground">
-              <Share2 className="mr-2 h-4 w-4" />
-              Gestionar Links
+        <div className="flex justify-between items-center mb-6">
+          <Link to={`/datasets/${datasetId}/versions`}>
+            <Button variant="ghost" className="text-primary-foreground hover:bg-primary-foreground/10">
+              <ArrowLeft className="mr-2 h-4 w-4" />
+              Volver a Versiones
             </Button>
           </Link>
+          <Button onClick={generatePDF} className="bg-accent hover:bg-accent/90 text-accent-foreground">
+            <FileDown className="mr-2 h-4 w-4" />
+            Generar PDF
+          </Button>
         </div>
+
+        <div id="dashboard-content">
+          <div className="flex justify-between items-start mb-8">
+            <div>
+              <h1 className="text-4xl font-bold text-primary-foreground mb-2">
+                Dashboard de Evaluación
+              </h1>
+              <p className="text-primary-foreground/80">Análisis de Facultades y Carreras</p>
+            </div>
+            <Link to={`/datasets/${datasetId}/versions/${versionId}/share-links`}>
+              <Button className="bg-accent hover:bg-accent/90 text-accent-foreground">
+                <Share2 className="mr-2 h-4 w-4" />
+                Gestionar Links
+              </Button>
+            </Link>
+          </div>
 
         {/* Porcentaje Global */}
         <Card className="mb-8 border-0 shadow-elegant">
@@ -323,6 +371,7 @@ const Dashboard = () => {
             </div>
           </CardContent>
         </Card>
+        </div>
       </div>
     </div>
   );
