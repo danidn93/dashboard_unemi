@@ -19,20 +19,29 @@ const FileUploadStep = ({ wizardData, updateWizardData, onNext }: FileUploadStep
   const cleanEmptyRowsAndColumns = (data: any[][]): any[][] => {
     // Remove completely empty rows
     const rowsWithData = data.filter((row) =>
-      row.some((cell) => cell !== null && cell !== undefined && cell !== "")
+      row.some((cell) => cell !== null && cell !== undefined && String(cell).trim() !== "")
     );
 
     if (rowsWithData.length === 0) return [];
 
-    // Find columns that have at least one non-empty value
+    // Find columns that have at least one non-empty value (including header)
     const columnsWithData: number[] = [];
     const numColumns = Math.max(...rowsWithData.map((row) => row.length));
 
     for (let colIndex = 0; colIndex < numColumns; colIndex++) {
-      const hasData = rowsWithData.some(
-        (row) => row[colIndex] !== null && row[colIndex] !== undefined && row[colIndex] !== ""
+      // Check if header is not empty
+      const headerValue = String(rowsWithData[0]?.[colIndex] || "").trim();
+      
+      // Check if any data row has a value in this column
+      const hasDataInColumn = rowsWithData.slice(1).some(
+        (row) => {
+          const cellValue = String(row[colIndex] || "").trim();
+          return cellValue !== "";
+        }
       );
-      if (hasData) {
+      
+      // Keep column only if header is not empty AND there's data in the column
+      if (headerValue !== "" && hasDataInColumn) {
         columnsWithData.push(colIndex);
       }
     }
