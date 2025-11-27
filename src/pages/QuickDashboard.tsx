@@ -24,17 +24,39 @@ const QuickDashboard = () => {
       header: true,
       skipEmptyLines: true,
       complete: (results) => {
-        const parsedData = results.data as any[];
-        // Filter out empty headers and trim whitespace
-        const cols = Object.keys(parsedData[0] || {}).filter(key => key && key.trim() !== "");
-        
-        setHeaders(cols);
-        setData(parsedData);
-        setChartColumn("");
-        setSelectedFilters({});
-        toast.success(`Archivo cargado: ${parsedData.length} registros`);
+        try {
+          const parsedData = results.data as any[];
+          if (!parsedData || parsedData.length === 0) {
+            toast.error("El archivo está vacío");
+            return;
+          }
+
+          // Filter out empty headers and trim whitespace, ensure no empty strings
+          const firstRow = parsedData[0] || {};
+          const cols = Object.keys(firstRow)
+            .filter(key => key && typeof key === 'string' && key.trim() !== "")
+            .map(key => key.trim());
+
+          if (cols.length === 0) {
+            toast.error("No se encontraron columnas válidas");
+            return;
+          }
+
+          console.log("Columnas detectadas:", cols);
+          console.log("Primera fila de datos:", firstRow);
+          
+          setHeaders(cols);
+          setData(parsedData);
+          setChartColumn("");
+          setSelectedFilters({});
+          toast.success(`Archivo cargado: ${parsedData.length} registros, ${cols.length} columnas`);
+        } catch (error) {
+          console.error("Error procesando archivo:", error);
+          toast.error("Error al procesar el archivo");
+        }
       },
-      error: () => {
+      error: (error) => {
+        console.error("Error parseando archivo:", error);
         toast.error("Error al cargar el archivo");
       }
     });
@@ -50,7 +72,15 @@ const QuickDashboard = () => {
   };
 
   const getUniqueValues = (column: string) => {
-    return [...new Set(data.map(row => row[column]?.toString()).filter(val => val && val.trim() !== ""))];
+    if (!column || !data || data.length === 0) return [];
+    
+    const values = data
+      .map(row => row[column])
+      .filter(val => val !== null && val !== undefined)
+      .map(val => String(val).trim())
+      .filter(val => val !== "");
+    
+    return [...new Set(values)];
   };
 
   const getChartData = () => {
