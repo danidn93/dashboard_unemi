@@ -209,7 +209,7 @@ const QuickDashboard = () => {
   const getFilteredData = () => {
     return data.filter(row => {
       return Object.entries(filters).every(([key, value]) => {
-        if (!value || value === "") return true;
+        if (!value || value === "ALL") return true;
         return String(row[key]) === value;
       });
     });
@@ -340,14 +340,14 @@ const QuickDashboard = () => {
                 <div key={header} className="space-y-2">
                   <label className="text-sm font-medium">{header}</label>
                   <Select
-                    value={filters[header] || ""}
+                    value={filters[header] || "ALL"}
                     onValueChange={(value) => setFilters({ ...filters, [header]: value })}
                   >
                     <SelectTrigger>
                       <SelectValue placeholder="Todos" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="">Todos</SelectItem>
+                      <SelectItem value="ALL">Todos</SelectItem>
                       {getUniqueValues(header).map((value) => (
                         <SelectItem key={value} value={value}>
                           {value}

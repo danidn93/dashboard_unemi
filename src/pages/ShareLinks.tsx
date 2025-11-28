@@ -68,12 +68,36 @@ const ShareLinks = () => {
   const [generatedLinks, setGeneratedLinks] = useState(mockLinks);
   const [showFilters, setShowFilters] = useState(false);
 
-  const copyToClipboard = (url: string) => {
-    navigator.clipboard.writeText(url);
-    toast({
-      title: "Link copiado",
-      description: "El link ha sido copiado al portapapeles",
-    });
+  const copyToClipboard = async (url: string) => {
+    try {
+      await navigator.clipboard.writeText(url);
+      toast({
+        title: "Link copiado",
+        description: "El link ha sido copiado al portapapeles",
+      });
+    } catch (error) {
+      // Fallback para cuando clipboard no está disponible
+      const textArea = document.createElement("textarea");
+      textArea.value = url;
+      textArea.style.position = "fixed";
+      textArea.style.left = "-999999px";
+      document.body.appendChild(textArea);
+      textArea.select();
+      try {
+        document.execCommand('copy');
+        toast({
+          title: "Link copiado",
+          description: "El link ha sido copiado al portapapeles",
+        });
+      } catch (err) {
+        toast({
+          title: "Error",
+          description: "No se pudo copiar el link",
+          variant: "destructive"
+        });
+      }
+      document.body.removeChild(textArea);
+    }
   };
 
   const generateFacultadLink = (facultad: string) => {
