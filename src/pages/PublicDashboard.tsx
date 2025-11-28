@@ -1,11 +1,18 @@
 import { useParams } from "react-router-dom";
+import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Radar } from "recharts";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
+import { Download, FileImage } from "lucide-react";
+import html2canvas from "html2canvas";
+import jsPDF from "jspdf";
+import { useToast } from "@/hooks/use-toast";
 
 const PublicDashboard = () => {
   const { shareId } = useParams();
+  const { toast } = useToast();
 
   // Mock data - esto se reemplazará con datos reales del backend
   const mockData = {
@@ -34,6 +41,42 @@ const PublicDashboard = () => {
     ],
   };
 
+  const exportChartAsImage = async (chartId: string) => {
+    const element = document.getElementById(chartId);
+    if (!element) return;
+
+    try {
+      const canvas = await html2canvas(element);
+      const link = document.createElement("a");
+      link.download = `${chartId}.png`;
+      link.href = canvas.toDataURL();
+      link.click();
+      toast({ title: "Exportado", description: "Gráfico exportado como imagen" });
+    } catch (error) {
+      toast({ title: "Error", description: "No se pudo exportar la imagen", variant: "destructive" });
+    }
+  };
+
+  const exportChartAsPDF = async (chartId: string) => {
+    const element = document.getElementById(chartId);
+    if (!element) return;
+
+    try {
+      const canvas = await html2canvas(element);
+      const imgData = canvas.toDataURL("image/png");
+      const pdf = new jsPDF({
+        orientation: canvas.width > canvas.height ? "landscape" : "portrait",
+        unit: "px",
+        format: [canvas.width, canvas.height]
+      });
+      pdf.addImage(imgData, "PNG", 0, 0, canvas.width, canvas.height);
+      pdf.save(`${chartId}.pdf`);
+      toast({ title: "Exportado", description: "Gráfico exportado como PDF" });
+    } catch (error) {
+      toast({ title: "Error", description: "No se pudo exportar el PDF", variant: "destructive" });
+    }
+  };
+
   const getLevelBadge = (nivel: string) => {
     const variants: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
       "Excelente": "default",
@@ -56,9 +99,19 @@ const PublicDashboard = () => {
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Gráfico de Barras */}
-          <Card className="border-0 shadow-elegant">
+          <Card id="chart-bar" className="border-0 shadow-elegant">
             <CardHeader>
-              <CardTitle>Promedios por Carrera</CardTitle>
+              <div className="flex items-center justify-between">
+                <CardTitle>Promedios por Carrera</CardTitle>
+                <div className="flex gap-2">
+                  <Button size="icon" variant="ghost" onClick={() => exportChartAsImage("chart-bar")}>
+                    <FileImage className="h-4 w-4" />
+                  </Button>
+                  <Button size="icon" variant="ghost" onClick={() => exportChartAsPDF("chart-bar")}>
+                    <Download className="h-4 w-4" />
+                  </Button>
+                </div>
+              </div>
             </CardHeader>
             <CardContent>
               <ResponsiveContainer width="100%" height={300}>
@@ -77,9 +130,19 @@ const PublicDashboard = () => {
           </Card>
 
           {/* Gráfico de Radar */}
-          <Card className="border-0 shadow-elegant">
+          <Card id="chart-radar" className="border-0 shadow-elegant">
             <CardHeader>
-              <CardTitle>Evaluación por Criterios</CardTitle>
+              <div className="flex items-center justify-between">
+                <CardTitle>Evaluación por Criterios</CardTitle>
+                <div className="flex gap-2">
+                  <Button size="icon" variant="ghost" onClick={() => exportChartAsImage("chart-radar")}>
+                    <FileImage className="h-4 w-4" />
+                  </Button>
+                  <Button size="icon" variant="ghost" onClick={() => exportChartAsPDF("chart-radar")}>
+                    <Download className="h-4 w-4" />
+                  </Button>
+                </div>
+              </div>
             </CardHeader>
             <CardContent>
               <ResponsiveContainer width="100%" height={300}>
