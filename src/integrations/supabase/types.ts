@@ -14,7 +14,206 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      carreras: {
+        Row: {
+          codigo: string | null
+          created_at: string
+          facultad_id: string
+          id: string
+          nombre: string
+        }
+        Insert: {
+          codigo?: string | null
+          created_at?: string
+          facultad_id: string
+          id?: string
+          nombre: string
+        }
+        Update: {
+          codigo?: string | null
+          created_at?: string
+          facultad_id?: string
+          id?: string
+          nombre?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "carreras_facultad_id_fkey"
+            columns: ["facultad_id"]
+            isOneToOne: false
+            referencedRelation: "facultades"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      dataset_versions: {
+        Row: {
+          created_at: string
+          data: Json
+          dataset_id: string
+          file_path: string
+          id: string
+          version_number: number
+        }
+        Insert: {
+          created_at?: string
+          data: Json
+          dataset_id: string
+          file_path: string
+          id?: string
+          version_number: number
+        }
+        Update: {
+          created_at?: string
+          data?: Json
+          dataset_id?: string
+          file_path?: string
+          id?: string
+          version_number?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dataset_versions_dataset_id_fkey"
+            columns: ["dataset_id"]
+            isOneToOne: false
+            referencedRelation: "datasets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      datasets: {
+        Row: {
+          created_at: string
+          descripcion: string | null
+          id: string
+          nombre: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          descripcion?: string | null
+          id?: string
+          nombre: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          descripcion?: string | null
+          id?: string
+          nombre?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      facultades: {
+        Row: {
+          created_at: string
+          descripcion: string | null
+          id: string
+          nombre: string
+        }
+        Insert: {
+          created_at?: string
+          descripcion?: string | null
+          id?: string
+          nombre: string
+        }
+        Update: {
+          created_at?: string
+          descripcion?: string | null
+          id?: string
+          nombre?: string
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          created_at: string
+          email: string
+          full_name: string | null
+          id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          email: string
+          full_name?: string | null
+          id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          full_name?: string | null
+          id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      share_links: {
+        Row: {
+          carrera_id: string | null
+          charts: Json | null
+          created_at: string
+          dataset_id: string | null
+          expires_at: string | null
+          facultad_id: string | null
+          filters: Json | null
+          id: string
+          link_type: string
+          token: string
+        }
+        Insert: {
+          carrera_id?: string | null
+          charts?: Json | null
+          created_at?: string
+          dataset_id?: string | null
+          expires_at?: string | null
+          facultad_id?: string | null
+          filters?: Json | null
+          id?: string
+          link_type: string
+          token: string
+        }
+        Update: {
+          carrera_id?: string | null
+          charts?: Json | null
+          created_at?: string
+          dataset_id?: string | null
+          expires_at?: string | null
+          facultad_id?: string | null
+          filters?: Json | null
+          id?: string
+          link_type?: string
+          token?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "share_links_carrera_id_fkey"
+            columns: ["carrera_id"]
+            isOneToOne: false
+            referencedRelation: "carreras"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "share_links_dataset_id_fkey"
+            columns: ["dataset_id"]
+            isOneToOne: false
+            referencedRelation: "datasets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "share_links_facultad_id_fkey"
+            columns: ["facultad_id"]
+            isOneToOne: false
+            referencedRelation: "facultades"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
