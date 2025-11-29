@@ -1,194 +1,353 @@
 import { useParams } from "react-router-dom";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Radar } from "recharts";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
-import { Download, FileImage } from "lucide-react";
+import { Filter, Download } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import { supabase } from "@/integrations/supabase/client";
+import { ChartSelector } from "@/components/charts/ChartSelector";
+import { ChartCanvas, ChartType, ChartConfig } from "@/components/charts/ChartCanvas";
+import { ChartConfigDialog } from "@/components/charts/ChartConfigDialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
-import { useToast } from "@/hooks/use-toast";
 
 const PublicDashboard = () => {
-  const { shareId } = useParams();
+  const { token } = useParams();
   const { toast } = useToast();
+  const [loading, setLoading] = useState(true);
+  const [linkData, setLinkData] = useState<any>(null);
+  const [data, setData] = useState<any[]>([]);
+  const [headers, setHeaders] = useState<string[]>([]);
+  const [filters, setFilters] = useState<Record<string, string>>({});
+  const [charts, setCharts] = useState<ChartConfig[]>([]);
+  const [pendingChartType, setPendingChartType] = useState<ChartType | null>(null);
+  const [configDialogOpen, setConfigDialogOpen] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const rowsPerPage = 10;
 
-  // Mock data - esto se reemplazará con datos reales del backend
-  const mockData = {
-    type: "facultad", // o "carrera" o "interactive"
-    facultad: "Facultad de Ingeniería",
-    carrera: null,
-    version: "1.0",
-    criteriaData: [
-      { name: "Infraestructura", value: 85 },
-      { name: "Docentes", value: 90 },
-      { name: "Currículo", value: 78 },
-      { name: "Investigación", value: 82 },
-      { name: "Recursos", value: 88 },
-    ],
-    comparisonData: [
-      { carrera: "Ing. Civil", infraestructura: 85, docentes: 90, curriculo: 78 },
-      { carrera: "Ing. Sistemas", infraestructura: 88, docentes: 92, curriculo: 85 },
-      { carrera: "Ing. Industrial", infraestructura: 82, docentes: 87, curriculo: 80 },
-      { carrera: "Ing. Eléctrica", infraestructura: 86, docentes: 89, curriculo: 82 },
-    ],
-    detailedData: [
-      { carrera: "Ing. Civil", promedio: 84.3, nivel: "Bueno" },
-      { carrera: "Ing. Sistemas", promedio: 88.3, nivel: "Muy Bueno" },
-      { carrera: "Ing. Industrial", promedio: 83.0, nivel: "Bueno" },
-      { carrera: "Ing. Eléctrica", promedio: 85.7, nivel: "Bueno" },
-    ],
-  };
+  useEffect(() => {
+    loadPublicData();
+  }, [token]);
 
-  const exportChartAsImage = async (chartId: string) => {
-    const element = document.getElementById(chartId);
-    if (!element) return;
-
+  const loadPublicData = async () => {
     try {
-      const canvas = await html2canvas(element);
-      const link = document.createElement("a");
-      link.download = `${chartId}.png`;
-      link.href = canvas.toDataURL();
-      link.click();
-      toast({ title: "Exportado", description: "Gráfico exportado como imagen" });
-    } catch (error) {
-      toast({ title: "Error", description: "No se pudo exportar la imagen", variant: "destructive" });
-    }
-  };
+      // Cargar información del link
+      const { data: linkInfo, error: linkError } = await supabase
+        .from("share_links")
+        .select("*")
+        .eq("token", token)
+        .single();
 
-  const exportChartAsPDF = async (chartId: string) => {
-    const element = document.getElementById(chartId);
-    if (!element) return;
+      if (linkError) throw linkError;
 
-    try {
-      const canvas = await html2canvas(element);
-      const imgData = canvas.toDataURL("image/png");
-      const pdf = new jsPDF({
-        orientation: canvas.width > canvas.height ? "landscape" : "portrait",
-        unit: "px",
-        format: [canvas.width, canvas.height]
+      setLinkData(linkInfo);
+
+      // Cargar los datos de la versión
+      const { data: versionData, error: versionError } = await supabase
+        .from("dataset_versions")
+        .select("data")
+        .eq("id", linkInfo.dataset_id)
+        .single();
+
+      if (versionError) throw versionError;
+
+      let dataArray = versionData.data as any[];
+
+      // Aplicar filtros si es facultad o carrera
+      if (linkInfo.link_type === "facultad" && linkInfo.facultad_id) {
+        const { data: facData } = await supabase
+          .from("facultades")
+          .select("nombre")
+          .eq("id", linkInfo.facultad_id)
+          .single();
+
+        if (facData) {
+          dataArray = dataArray.filter(row => {
+            // Buscar columna de facultad (puede ser "Facultad", "FACULTAD", etc.)
+            const facultadCol = Object.keys(row).find(k => k.toLowerCase().includes("facultad"));
+            return facultadCol && row[facultadCol] === facData.nombre;
+          });
+        }
+      }
+
+      if (linkInfo.link_type === "carrera" && linkInfo.carrera_id) {
+        const { data: carData } = await supabase
+          .from("carreras")
+          .select("nombre")
+          .eq("id", linkInfo.carrera_id)
+          .single();
+
+        if (carData) {
+          dataArray = dataArray.filter(row => {
+            const carreraCol = Object.keys(row).find(k => k.toLowerCase().includes("carrera"));
+            return carreraCol && row[carreraCol] === carData.nombre;
+          });
+        }
+      }
+
+      // Extraer headers
+      if (dataArray.length > 0) {
+        setHeaders(Object.keys(dataArray[0]));
+      }
+
+      setData(dataArray);
+    } catch (error: any) {
+      toast({
+        title: "Error al cargar datos",
+        description: error.message,
+        variant: "destructive",
       });
-      pdf.addImage(imgData, "PNG", 0, 0, canvas.width, canvas.height);
-      pdf.save(`${chartId}.pdf`);
-      toast({ title: "Exportado", description: "Gráfico exportado como PDF" });
-    } catch (error) {
-      toast({ title: "Error", description: "No se pudo exportar el PDF", variant: "destructive" });
+    } finally {
+      setLoading(false);
     }
   };
 
-  const getLevelBadge = (nivel: string) => {
-    const variants: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
-      "Excelente": "default",
-      "Muy Bueno": "secondary",
-      "Bueno": "outline",
-      "Regular": "destructive",
-    };
-    return <Badge variant={variants[nivel] || "outline"}>{nivel}</Badge>;
+  const getFilteredData = () => {
+    return data.filter(row => {
+      return Object.entries(filters).every(([key, value]) => {
+        if (!value || value === "ALL") return true;
+        return String(row[key]) === value;
+      });
+    });
   };
+
+  const getUniqueValues = (column: string): string[] => {
+    const values = data
+      .map(row => row[column])
+      .filter(val => {
+        if (val === undefined || val === null) return false;
+        const strVal = String(val).trim();
+        return strVal !== "";
+      })
+      .map(val => String(val).trim());
+    return Array.from(new Set(values));
+  };
+
+  const handleDragStart = (type: ChartType) => {
+    setPendingChartType(type);
+    setConfigDialogOpen(true);
+  };
+
+  const handleChartConfirm = (title: string, columns: string[], dataKey?: string) => {
+    if (!pendingChartType) return;
+    
+    const newChart: ChartConfig = {
+      id: Date.now().toString(),
+      type: pendingChartType,
+      title,
+      columns,
+      dataKey
+    };
+    
+    setCharts([...charts, newChart]);
+    setPendingChartType(null);
+  };
+
+  const handleRemoveChart = (id: string) => {
+    setCharts(charts.filter(c => c.id !== id));
+  };
+
+  const handleUpdateChart = (id: string, config: Partial<ChartConfig>) => {
+    setCharts(charts.map(c => c.id === id ? { ...c, ...config } : c));
+  };
+
+  const exportAllAsPDF = async () => {
+    try {
+      const pdf = new jsPDF("p", "mm", "a4");
+      
+      // Título
+      pdf.setFontSize(20);
+      pdf.text("Dashboard - UNEMI", 105, 20, { align: "center" });
+      
+      // Capturar gráficos
+      const chartElements = document.querySelectorAll('[id^="chart-"]');
+      let yPosition = 40;
+      
+      for (let i = 0; i < chartElements.length; i++) {
+        const element = chartElements[i] as HTMLElement;
+        const canvas = await html2canvas(element);
+        const imgData = canvas.toDataURL("image/png");
+        
+        if (i > 0) {
+          pdf.addPage();
+          yPosition = 20;
+        }
+        
+        pdf.addImage(imgData, "PNG", 10, yPosition, 190, 100);
+      }
+      
+      pdf.save("dashboard-completo.pdf");
+      toast({
+        title: "Exportado",
+        description: "Dashboard exportado como PDF",
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "No se pudo exportar el PDF",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const filteredData = getFilteredData();
+  const startIndex = (currentPage - 1) * rowsPerPage;
+  const endIndex = startIndex + rowsPerPage;
+  const paginatedData = filteredData.slice(startIndex, endIndex);
+  const totalPages = Math.ceil(filteredData.length / rowsPerPage);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-primary via-primary to-secondary flex items-center justify-center">
+        <div className="text-primary-foreground text-xl">Cargando dashboard...</div>
+      </div>
+    );
+  }
+
+  if (!linkData) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-primary via-primary to-secondary flex items-center justify-center">
+        <Card className="p-8">
+          <CardTitle className="text-center text-destructive">Link no válido o expirado</CardTitle>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-primary via-primary to-secondary p-6">
       <div className="max-w-7xl mx-auto space-y-6">
         {/* Header */}
-        <div className="text-center text-primary-foreground">
-          <h1 className="text-4xl font-bold mb-2">{mockData.facultad}</h1>
-          {mockData.carrera && <h2 className="text-2xl mb-2">{mockData.carrera}</h2>}
-          <p className="text-primary-foreground/80">Dashboard de Evaluación - Versión {mockData.version}</p>
+        <div className="flex items-center justify-between">
+          <div className="text-primary-foreground">
+            <h1 className="text-4xl font-bold">Dashboard Público - UNEMI</h1>
+            <p className="text-primary-foreground/80">{filteredData.length} registros disponibles</p>
+          </div>
+          <Button 
+            onClick={exportAllAsPDF}
+            className="bg-accent hover:bg-accent/90"
+          >
+            <Download className="mr-2 h-4 w-4" />
+            Exportar Todo como PDF
+          </Button>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Gráfico de Barras */}
-          <Card id="chart-bar" className="border-0 shadow-elegant">
+        {/* Filtros */}
+        {linkData.link_type === "quick" && (
+          <Card className="border-0 shadow-elegant">
             <CardHeader>
-              <div className="flex items-center justify-between">
-                <CardTitle>Promedios por Carrera</CardTitle>
-                <div className="flex gap-2">
-                  <Button size="icon" variant="ghost" onClick={() => exportChartAsImage("chart-bar")}>
-                    <FileImage className="h-4 w-4" />
-                  </Button>
-                  <Button size="icon" variant="ghost" onClick={() => exportChartAsPDF("chart-bar")}>
-                    <Download className="h-4 w-4" />
-                  </Button>
-                </div>
-              </div>
+              <CardTitle className="flex items-center gap-2">
+                <Filter className="h-5 w-5" />
+                Filtros
+              </CardTitle>
             </CardHeader>
             <CardContent>
-              <ResponsiveContainer width="100%" height={300}>
-                <BarChart data={mockData.comparisonData}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="carrera" />
-                  <YAxis />
-                  <Tooltip />
-                  <Legend />
-                  <Bar dataKey="infraestructura" fill="hsl(var(--primary))" name="Infraestructura" />
-                  <Bar dataKey="docentes" fill="hsl(var(--accent))" name="Docentes" />
-                  <Bar dataKey="curriculo" fill="hsl(var(--secondary))" name="Currículo" />
-                </BarChart>
-              </ResponsiveContainer>
-            </CardContent>
-          </Card>
-
-          {/* Gráfico de Radar */}
-          <Card id="chart-radar" className="border-0 shadow-elegant">
-            <CardHeader>
-              <div className="flex items-center justify-between">
-                <CardTitle>Evaluación por Criterios</CardTitle>
-                <div className="flex gap-2">
-                  <Button size="icon" variant="ghost" onClick={() => exportChartAsImage("chart-radar")}>
-                    <FileImage className="h-4 w-4" />
-                  </Button>
-                  <Button size="icon" variant="ghost" onClick={() => exportChartAsPDF("chart-radar")}>
-                    <Download className="h-4 w-4" />
-                  </Button>
-                </div>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {headers.slice(0, 6).map((header) => (
+                  <div key={header} className="space-y-2">
+                    <label className="text-sm font-medium">{header}</label>
+                    <Select
+                      value={filters[header] || "ALL"}
+                      onValueChange={(value) => setFilters({ ...filters, [header]: value })}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Todos" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="ALL">Todos</SelectItem>
+                        {getUniqueValues(header).map((value) => (
+                          <SelectItem key={value} value={value}>
+                            {value}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                ))}
               </div>
-            </CardHeader>
-            <CardContent>
-              <ResponsiveContainer width="100%" height={300}>
-                <RadarChart data={mockData.criteriaData}>
-                  <PolarGrid />
-                  <PolarAngleAxis dataKey="name" />
-                  <PolarRadiusAxis angle={90} domain={[0, 100]} />
-                  <Radar name="Puntuación" dataKey="value" stroke="hsl(var(--primary))" fill="hsl(var(--primary))" fillOpacity={0.6} />
-                  <Tooltip />
-                </RadarChart>
-              </ResponsiveContainer>
+              <Button variant="outline" className="mt-4" onClick={() => setFilters({})}>
+                Limpiar Filtros
+              </Button>
             </CardContent>
           </Card>
-        </div>
+        )}
 
-        {/* Tabla de Resultados Detallados */}
+        {/* Selector de Gráficos */}
+        <ChartSelector onDragStart={handleDragStart} />
+
+        {/* Lienzo de Gráficos */}
+        <ChartCanvas
+          charts={charts}
+          data={filteredData}
+          onRemoveChart={handleRemoveChart}
+          onUpdateChart={handleUpdateChart}
+        />
+
+        {/* Dialog de Configuración */}
+        {pendingChartType && (
+          <ChartConfigDialog
+            open={configDialogOpen}
+            onOpenChange={setConfigDialogOpen}
+            chartType={pendingChartType}
+            headers={headers}
+            onConfirm={handleChartConfirm}
+          />
+        )}
+
+        {/* Tabla de Datos */}
         <Card className="border-0 shadow-elegant">
           <CardHeader>
-            <CardTitle>Resultados Detallados</CardTitle>
+            <CardTitle>Datos ({filteredData.length} registros)</CardTitle>
           </CardHeader>
           <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow className="bg-primary">
-                  <TableHead className="text-primary-foreground font-bold">Carrera</TableHead>
-                  <TableHead className="text-primary-foreground font-bold">Promedio General</TableHead>
-                  <TableHead className="text-primary-foreground font-bold">Nivel de Acreditación</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {mockData.detailedData.map((row, index) => (
-                  <TableRow key={index}>
-                    <TableCell className="font-medium">{row.carrera}</TableCell>
-                    <TableCell>{row.promedio.toFixed(1)}</TableCell>
-                    <TableCell>{getLevelBadge(row.nivel)}</TableCell>
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    {headers.map((header) => (
+                      <TableHead key={header}>{header}</TableHead>
+                    ))}
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                  {paginatedData.map((row, idx) => (
+                    <TableRow key={idx}>
+                      {headers.map((header) => (
+                        <TableCell key={header}>{String(row[header] || "-")}</TableCell>
+                      ))}
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+            
+            {totalPages > 1 && (
+              <div className="flex items-center justify-center gap-2 mt-4">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                  disabled={currentPage === 1}
+                >
+                  Anterior
+                </Button>
+                <span className="text-sm">
+                  Página {currentPage} de {totalPages}
+                </span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                  disabled={currentPage === totalPages}
+                >
+                  Siguiente
+                </Button>
+              </div>
+            )}
           </CardContent>
         </Card>
-
-        {/* Footer */}
-        <div className="text-center text-primary-foreground/60 text-sm">
-          <p>Dashboard generado automáticamente - Link compartible: {shareId}</p>
-        </div>
       </div>
     </div>
   );

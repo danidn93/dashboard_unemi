@@ -33,7 +33,7 @@ const App = () => (
           <Route path="/datasets/:datasetId/versions/create" element={<CreateVersion />} />
           <Route path="/datasets/:datasetId/versions/:versionId/dashboard" element={<Dashboard />} />
           <Route path="/datasets/:datasetId/versions/:versionId/share-links" element={<ShareLinks />} />
-          <Route path="/d/:shareId" element={<PublicDashboard />} />
+          <Route path="/public/:token" element={<PublicDashboard />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>
