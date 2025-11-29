@@ -1,38 +1,99 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Plus, FolderOpen, Calendar } from "lucide-react";
+import { Plus, FolderOpen, Calendar, ArrowLeft } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
 
 interface Dataset {
   id: string;
-  name: string;
-  slug: string;
-  versionsCount: number;
-  createdAt: string;
-  lastModified: string;
+  nombre: string;
+  descripcion: string | null;
+  created_at: string;
+  updated_at: string;
+  versionsCount?: number;
 }
 
 const Datasets = () => {
   const navigate = useNavigate();
-  const [datasets] = useState<Dataset[]>([
-    {
-      id: "1",
-      name: "Evaluación Institucional 2024",
-      slug: "evaluacion-2024",
-      versionsCount: 3,
-      createdAt: "2024-01-15",
-      lastModified: "2024-03-20",
-    },
-  ]);
+  const { toast } = useToast();
+  const [datasets, setDatasets] = useState<Dataset[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    loadDatasets();
+  }, []);
+
+  const loadDatasets = async () => {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      
+      if (!user) {
+        navigate("/login");
+        return;
+      }
+
+      const { data: datasetsData, error: datasetsError } = await supabase
+        .from("datasets")
+        .select("*")
+        .eq("user_id", user.id)
+        .order("updated_at", { ascending: false });
+
+      if (datasetsError) throw datasetsError;
+
+      // Obtener conteo de versiones para cada dataset
+      const datasetsWithVersions = await Promise.all(
+        (datasetsData || []).map(async (dataset) => {
+          const { count } = await supabase
+            .from("dataset_versions")
+            .select("*", { count: "exact", head: true })
+            .eq("dataset_id", dataset.id);
+
+          return {
+            ...dataset,
+            versionsCount: count || 0,
+          };
+        })
+      );
+
+      setDatasets(datasetsWithVersions);
+    } catch (error: any) {
+      toast({
+        title: "Error al cargar datasets",
+        description: error.message,
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-primary via-primary to-secondary flex items-center justify-center">
+        <div className="text-primary-foreground text-xl">Cargando datasets...</div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-primary via-primary to-secondary p-6">
       <div className="max-w-7xl mx-auto">
         <div className="flex justify-between items-center mb-8">
-          <div>
-            <h1 className="text-4xl font-bold text-primary-foreground mb-2">Datasets</h1>
-            <p className="text-primary-foreground/80">Gestiona tus datasets de evaluación institucional</p>
+          <div className="flex items-center gap-4">
+            <Button
+              variant="ghost"
+              onClick={() => navigate("/")}
+              className="text-primary-foreground hover:bg-primary-foreground/10"
+            >
+              <ArrowLeft className="mr-2 h-4 w-4" />
+              Volver
+            </Button>
+            <div>
+              <h1 className="text-4xl font-bold text-primary-foreground mb-2">Datasets</h1>
+              <p className="text-primary-foreground/80">Gestiona tus datasets de evaluación institucional</p>
+            </div>
           </div>
           <Button
             onClick={() => navigate("/datasets/create")}
@@ -67,21 +128,23 @@ const Datasets = () => {
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2 group-hover:text-accent transition-colors">
                     <FolderOpen className="h-5 w-5" />
-                    {dataset.name}
+                    {dataset.nombre}
                   </CardTitle>
-                  <CardDescription className="font-mono text-xs">/{dataset.slug}</CardDescription>
+                  {dataset.descripcion && (
+                    <CardDescription>{dataset.descripcion}</CardDescription>
+                  )}
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-3">
                     <div className="flex items-center justify-between text-sm">
                       <span className="text-muted-foreground">Versiones:</span>
                       <span className="font-semibold bg-accent/10 text-accent px-3 py-1 rounded-full">
-                        {dataset.versionsCount}
+                        {dataset.versionsCount || 0}
                       </span>
                     </div>
                     <div className="flex items-center gap-2 text-xs text-muted-foreground">
                       <Calendar className="h-3 w-3" />
-                      <span>Modificado: {new Date(dataset.lastModified).toLocaleDateString()}</span>
+                      <span>Modificado: {new Date(dataset.updated_at).toLocaleDateString()}</span>
                     </div>
                   </div>
                 </CardContent>

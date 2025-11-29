@@ -4,32 +4,19 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { ArrowLeft } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { supabase } from "@/integrations/supabase/client";
 
 const CreateDataset = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
   const [name, setName] = useState("");
-  const [slug, setSlug] = useState("");
+  const [descripcion, setDescripcion] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  const generateSlug = (text: string) => {
-    return text
-      .toLowerCase()
-      .replace(/[^\w\s-]/g, "")
-      .replace(/\s+/g, "-")
-      .replace(/-+/g, "-")
-      .trim();
-  };
-
-  const handleNameChange = (value: string) => {
-    setName(value);
-    if (!slug || slug === generateSlug(name)) {
-      setSlug(generateSlug(value));
-    }
-  };
-
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
     if (!name.trim()) {
@@ -41,21 +28,41 @@ const CreateDataset = () => {
       return;
     }
 
-    if (!slug.trim()) {
+    setLoading(true);
+
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      
+      if (!user) {
+        navigate("/login");
+        return;
+      }
+
+      const { error } = await supabase
+        .from("datasets")
+        .insert({
+          user_id: user.id,
+          nombre: name.trim(),
+          descripcion: descripcion.trim() || null,
+        });
+
+      if (error) throw error;
+
       toast({
-        title: "Error",
-        description: "El slug es requerido",
+        title: "Dataset creado",
+        description: "El dataset ha sido creado exitosamente",
+      });
+
+      navigate("/datasets");
+    } catch (error: any) {
+      toast({
+        title: "Error al crear dataset",
+        description: error.message,
         variant: "destructive",
       });
-      return;
+    } finally {
+      setLoading(false);
     }
-
-    toast({
-      title: "Dataset creado",
-      description: "El dataset ha sido creado exitosamente",
-    });
-
-    navigate("/datasets");
   };
 
   return (
@@ -85,8 +92,10 @@ const CreateDataset = () => {
                   id="name"
                   placeholder="Ej: Evaluación Institucional 2024"
                   value={name}
-                  onChange={(e) => handleNameChange(e.target.value)}
+                  onChange={(e) => setName(e.target.value)}
                   className="text-base"
+                  disabled={loading}
+                  required
                 />
                 <p className="text-xs text-muted-foreground">
                   Este nombre se mostrará en la lista de datasets
@@ -94,16 +103,18 @@ const CreateDataset = () => {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="slug">Slug</Label>
-                <Input
-                  id="slug"
-                  placeholder="evaluacion-2024"
-                  value={slug}
-                  onChange={(e) => setSlug(e.target.value)}
-                  className="font-mono text-base"
+                <Label htmlFor="descripcion">Descripción (Opcional)</Label>
+                <Textarea
+                  id="descripcion"
+                  placeholder="Describe el propósito de este dataset..."
+                  value={descripcion}
+                  onChange={(e) => setDescripcion(e.target.value)}
+                  className="text-base"
+                  disabled={loading}
+                  rows={3}
                 />
                 <p className="text-xs text-muted-foreground">
-                  URL amigable para compartir (solo letras minúsculas, números y guiones)
+                  Información adicional sobre este dataset
                 </p>
               </div>
 
@@ -113,11 +124,12 @@ const CreateDataset = () => {
                   variant="outline"
                   onClick={() => navigate("/datasets")}
                   className="flex-1"
+                  disabled={loading}
                 >
                   Cancelar
                 </Button>
-                <Button type="submit" className="flex-1 bg-accent hover:bg-accent/90">
-                  Crear Dataset
+                <Button type="submit" className="flex-1 bg-accent hover:bg-accent/90" disabled={loading}>
+                  {loading ? "Creando..." : "Crear Dataset"}
                 </Button>
               </div>
             </form>
