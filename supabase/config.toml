@@ -1,1 +1,7 @@
-project_id = "pqindxqwxysvenzwxyjp"
+project_id = "okfwvvyigtitnvtqinum"
+
+[functions.crear-version]
+verify_jwt = false
+
+[functions.analizar-comentarios]
+verify_jwt = false
