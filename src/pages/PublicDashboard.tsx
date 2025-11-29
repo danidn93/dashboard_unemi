@@ -55,36 +55,15 @@ const PublicDashboard = () => {
 
       let dataArray = versionData.data as any[];
 
-      // Aplicar filtros si es facultad o carrera
-      if (linkInfo.link_type === "facultad" && linkInfo.facultad_id) {
-        const { data: facData } = await supabase
-          .from("facultades")
-          .select("nombre")
-          .eq("id", linkInfo.facultad_id)
-          .single();
-
-        if (facData) {
-          dataArray = dataArray.filter(row => {
-            // Buscar columna de facultad (puede ser "Facultad", "FACULTAD", etc.)
-            const facultadCol = Object.keys(row).find(k => k.toLowerCase().includes("facultad"));
-            return facultadCol && row[facultadCol] === facData.nombre;
+      // Aplicar filtros si existen en el link
+      if (linkInfo.filters && typeof linkInfo.filters === 'object') {
+        const linkFilters = linkInfo.filters as Record<string, string>;
+        
+        dataArray = dataArray.filter(row => {
+          return Object.entries(linkFilters).every(([column, value]) => {
+            return String(row[column]).trim() === String(value).trim();
           });
-        }
-      }
-
-      if (linkInfo.link_type === "carrera" && linkInfo.carrera_id) {
-        const { data: carData } = await supabase
-          .from("carreras")
-          .select("nombre")
-          .eq("id", linkInfo.carrera_id)
-          .single();
-
-        if (carData) {
-          dataArray = dataArray.filter(row => {
-            const carreraCol = Object.keys(row).find(k => k.toLowerCase().includes("carrera"));
-            return carreraCol && row[carreraCol] === carData.nombre;
-          });
-        }
+        });
       }
 
       // Extraer headers
