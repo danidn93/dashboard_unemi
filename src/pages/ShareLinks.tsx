@@ -114,7 +114,7 @@ const ShareLinks = () => {
       const { data: linksData, error: linksError } = await supabase
         .from("share_links")
         .select("*")
-        .eq("dataset_id", versionId)
+        .eq("version_id", versionId)
         .order("created_at", { ascending: false });
 
       if (linksError) throw linksError;
@@ -194,7 +194,8 @@ const ShareLinks = () => {
       const { error } = await supabase
         .from("share_links")
         .insert({
-          dataset_id: versionId,
+          dataset_id: datasetId,
+          version_id: versionId,
           link_type: "facultad",
           facultad_id: null,
           carrera_id: null,
@@ -247,7 +248,8 @@ const ShareLinks = () => {
       const { error } = await supabase
         .from("share_links")
         .insert({
-          dataset_id: versionId,
+          dataset_id: datasetId,
+          version_id: versionId,
           link_type: "carrera",
           facultad_id: null,
           carrera_id: null,
@@ -279,7 +281,8 @@ const ShareLinks = () => {
       const { error } = await supabase
         .from("share_links")
         .insert({
-          dataset_id: versionId,
+          dataset_id: datasetId,
+          version_id: versionId,
           link_type: "quick",
           facultad_id: null,
           carrera_id: null,

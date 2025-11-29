@@ -165,6 +165,7 @@ export type Database = {
           id: string
           link_type: string
           token: string
+          version_id: string | null
         }
         Insert: {
           carrera_id?: string | null
@@ -177,6 +178,7 @@ export type Database = {
           id?: string
           link_type: string
           token: string
+          version_id?: string | null
         }
         Update: {
           carrera_id?: string | null
@@ -189,6 +191,7 @@ export type Database = {
           id?: string
           link_type?: string
           token?: string
+          version_id?: string | null
         }
         Relationships: [
           {
@@ -210,6 +213,13 @@ export type Database = {
             columns: ["facultad_id"]
             isOneToOne: false
             referencedRelation: "facultades"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "share_links_version_id_fkey"
+            columns: ["version_id"]
+            isOneToOne: false
+            referencedRelation: "dataset_versions"
             referencedColumns: ["id"]
           },
         ]
