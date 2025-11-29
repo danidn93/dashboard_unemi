@@ -25,6 +25,7 @@ const PublicDashboard = () => {
   const [pendingChartType, setPendingChartType] = useState<ChartType | null>(null);
   const [configDialogOpen, setConfigDialogOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
+  const [analisis, setAnalisis] = useState<any[]>([]);
   const rowsPerPage = 10;
 
   useEffect(() => {
@@ -72,6 +73,33 @@ const PublicDashboard = () => {
       }
 
       setData(dataArray);
+
+      // Cargar análisis de comentarios si existen
+      const { data: analisisData } = await supabase
+        .from("analisis_comentarios")
+        .select("*")
+        .eq("version_id", linkInfo.version_id);
+
+      if (analisisData) {
+        // Filtrar análisis según los filtros del link
+        let filteredAnalisis = analisisData;
+        if (linkInfo.filters && typeof linkInfo.filters === 'object') {
+          const linkFilters = linkInfo.filters as Record<string, any>;
+          
+          filteredAnalisis = analisisData.filter(item => {
+            // Si hay filtro de facultad, aplicarlo
+            if (linkFilters['Facultad'] && item.facultad_nombre !== linkFilters['Facultad']) {
+              return false;
+            }
+            // Si hay filtro de carrera, aplicarlo
+            if (linkFilters['Carrera'] && item.carrera_nombre !== linkFilters['Carrera']) {
+              return false;
+            }
+            return true;
+          });
+        }
+        setAnalisis(filteredAnalisis);
+      }
     } catch (error: any) {
       toast({
         title: "Error al cargar datos",
@@ -212,6 +240,47 @@ const PublicDashboard = () => {
             Exportar Todo como PDF
           </Button>
         </div>
+
+        {/* Análisis de Comentarios */}
+        {analisis.length > 0 && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {analisis.map((item, index) => (
+              <Card key={index} className="border-0 shadow-elegant">
+                <CardHeader>
+                  <CardTitle className="text-lg">
+                    {item.facultad_nombre}
+                    {item.carrera_nombre && ` - ${item.carrera_nombre}`}
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  {/* Comentario Positivo */}
+                  <div className="bg-success/10 border border-success/20 rounded-lg p-4">
+                    <h4 className="font-semibold text-success mb-2 flex items-center gap-2">
+                      👍 Comentario Más Positivo
+                    </h4>
+                    <p className="text-sm text-foreground/80 italic">"{item.comentario_positivo}"</p>
+                  </div>
+
+                  {/* Comentario Negativo */}
+                  <div className="bg-destructive/10 border border-destructive/20 rounded-lg p-4">
+                    <h4 className="font-semibold text-destructive mb-2 flex items-center gap-2">
+                      👎 Comentario Más Negativo
+                    </h4>
+                    <p className="text-sm text-foreground/80 italic">"{item.comentario_negativo}"</p>
+                  </div>
+
+                  {/* Recomendaciones */}
+                  <div className="bg-accent/10 border border-accent/20 rounded-lg p-4">
+                    <h4 className="font-semibold text-accent mb-2 flex items-center gap-2">
+                      💡 Recomendaciones
+                    </h4>
+                    <p className="text-sm text-foreground/80 whitespace-pre-line">{item.recomendaciones}</p>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
 
         {/* Filtros */}
         {linkData.link_type === "quick" && (

@@ -129,16 +129,31 @@ const SummaryStep = ({ wizardData, onBack, datasetId }: SummaryStepProps) => {
         : 1;
 
       // Crear la nueva versión
-      const { error: insertError } = await supabase
+      const { data: newVersion, error: insertError } = await supabase
         .from("dataset_versions")
         .insert({
           dataset_id: datasetId,
           version_number: nextVersionNumber,
           file_path: wizardData.file?.name || "archivo.xlsx",
           data: dataObjects,
-        });
+          comentarios_column: wizardData.comentariosColumn,
+        })
+        .select()
+        .single();
 
       if (insertError) throw insertError;
+
+      // Analizar comentarios después de crear la versión
+      if (newVersion && wizardData.comentariosColumn) {
+        try {
+          await supabase.functions.invoke('analizar-comentarios', {
+            body: { versionId: newVersion.id }
+          });
+        } catch (aiError) {
+          console.error('Error al analizar comentarios:', aiError);
+          // No bloqueamos la creación si falla el análisis
+        }
+      }
 
       toast({
         title: "Versión creada exitosamente",
@@ -233,6 +248,26 @@ const SummaryStep = ({ wizardData, onBack, datasetId }: SummaryStepProps) => {
                   </div>
                 ))}
               </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="border-primary/20">
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center gap-2 text-lg">
+              <FileText className="h-5 w-5 text-accent" />
+              Análisis de Comentarios
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-2 text-sm">
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Columna de Comentarios:</span>
+                <span className="font-semibold">{wizardData.comentariosColumn}</span>
+              </div>
+              <p className="text-xs text-muted-foreground mt-2">
+                Esta columna será analizada con IA para generar recomendaciones por facultad y carrera
+              </p>
             </div>
           </CardContent>
         </Card>
