@@ -8,6 +8,7 @@ import FileUploadStep from "@/components/wizard/FileUploadStep";
 import PreviewStep from "@/components/wizard/PreviewStep";
 import ColumnSelectionStep from "@/components/wizard/ColumnSelectionStep";
 import CriteriaSelectionStep from "@/components/wizard/CriteriaSelectionStep";
+import CommentsSelectionStep from "@/components/wizard/CommentsSelectionStep";
 import SummaryStep from "@/components/wizard/SummaryStep";
 
 const steps = [
@@ -15,7 +16,8 @@ const steps = [
   { id: 2, title: "Vista Previa", description: "Revisa los datos" },
   { id: 3, title: "Columnas", description: "Selecciona columnas" },
   { id: 4, title: "Criterios", description: "Define criterios" },
-  { id: 5, title: "Resumen", description: "Confirma y crea" },
+  { id: 5, title: "Comentarios", description: "Columna de comentarios" },
+  { id: 6, title: "Resumen", description: "Confirma y crea" },
 ];
 
 export interface WizardData {
@@ -25,6 +27,7 @@ export interface WizardData {
   facultadColumn: string;
   carreraColumn: string;
   selectedCriteria: string[];
+  comentariosColumn: string;
 }
 
 const CreateVersion = () => {
@@ -38,6 +41,7 @@ const CreateVersion = () => {
     facultadColumn: "",
     carreraColumn: "",
     selectedCriteria: [],
+    comentariosColumn: "",
   });
 
   const handleNext = () => {
@@ -93,6 +97,15 @@ const CreateVersion = () => {
           />
         );
       case 5:
+        return (
+          <CommentsSelectionStep
+            wizardData={wizardData}
+            updateWizardData={updateWizardData}
+            onNext={handleNext}
+            onBack={handleBack}
+          />
+        );
+      case 6:
         return (
           <SummaryStep
             wizardData={wizardData}

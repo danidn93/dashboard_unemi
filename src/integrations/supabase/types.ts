@@ -14,6 +14,47 @@ export type Database = {
   }
   public: {
     Tables: {
+      analisis_comentarios: {
+        Row: {
+          carrera_nombre: string | null
+          comentario_negativo: string | null
+          comentario_positivo: string | null
+          created_at: string | null
+          facultad_nombre: string | null
+          id: string
+          recomendaciones: string | null
+          version_id: string
+        }
+        Insert: {
+          carrera_nombre?: string | null
+          comentario_negativo?: string | null
+          comentario_positivo?: string | null
+          created_at?: string | null
+          facultad_nombre?: string | null
+          id?: string
+          recomendaciones?: string | null
+          version_id: string
+        }
+        Update: {
+          carrera_nombre?: string | null
+          comentario_negativo?: string | null
+          comentario_positivo?: string | null
+          created_at?: string | null
+          facultad_nombre?: string | null
+          id?: string
+          recomendaciones?: string | null
+          version_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "analisis_comentarios_version_id_fkey"
+            columns: ["version_id"]
+            isOneToOne: false
+            referencedRelation: "dataset_versions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       carreras: {
         Row: {
           codigo: string | null
@@ -48,6 +89,7 @@ export type Database = {
       }
       dataset_versions: {
         Row: {
+          comentarios_column: string | null
           created_at: string
           data: Json
           dataset_id: string
@@ -56,6 +98,7 @@ export type Database = {
           version_number: number
         }
         Insert: {
+          comentarios_column?: string | null
           created_at?: string
           data: Json
           dataset_id: string
@@ -64,6 +107,7 @@ export type Database = {
           version_number: number
         }
         Update: {
+          comentarios_column?: string | null
           created_at?: string
           data?: Json
           dataset_id?: string
