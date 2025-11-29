@@ -12,10 +12,30 @@ serve(async (req) => {
   }
 
   try {
-    const { datasetId, dataObjects, facultadColumn, carreraColumn, fileName, comentariosColumn } = await req.json();
+    console.log('=== INICIO DE PROCESO ===');
+    const requestBody = await req.json();
+    console.log('Request body recibido:', JSON.stringify({
+      datasetId: requestBody.datasetId,
+      dataObjectsLength: requestBody.dataObjects?.length,
+      facultadColumn: requestBody.facultadColumn,
+      carreraColumn: requestBody.carreraColumn,
+      fileName: requestBody.fileName,
+      comentariosColumn: requestBody.comentariosColumn
+    }));
+    
+    const { datasetId, dataObjects, facultadColumn, carreraColumn, fileName, comentariosColumn } = requestBody;
 
-    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-    const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    if (!datasetId || !dataObjects || !facultadColumn || !carreraColumn) {
+      throw new Error('Faltan parámetros requeridos: datasetId, dataObjects, facultadColumn, carreraColumn');
+    }
+
+    const supabaseUrl = Deno.env.get('SUPABASE_URL');
+    const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+    
+    if (!supabaseUrl || !supabaseKey) {
+      throw new Error('Variables de entorno SUPABASE_URL o SUPABASE_SERVICE_ROLE_KEY no configuradas');
+    }
+    
     const supabase = createClient(supabaseUrl, supabaseKey);
 
     console.log(`Procesando ${dataObjects.length} registros para dataset ${datasetId}`);
@@ -168,9 +188,17 @@ serve(async (req) => {
     );
   } catch (error) {
     console.error('Error en crear-version:', error);
+    console.error('Error stack:', error instanceof Error ? error.stack : 'No stack available');
+    console.error('Error details:', JSON.stringify(error, null, 2));
+    
+    const errorMessage = error instanceof Error ? error.message : String(error);
+    const errorDetails = error instanceof Error && error.stack ? error.stack : 'No stack trace';
+    
     return new Response(
       JSON.stringify({
-        error: error instanceof Error ? error.message : 'Error desconocido'
+        error: errorMessage,
+        details: errorDetails,
+        type: error?.constructor?.name || typeof error
       }),
       {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
