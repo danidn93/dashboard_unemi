@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ArrowLeft, Check, FileText, Columns, Target } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { supabase } from "@/integrations/supabase/client";
 import type { WizardData } from "@/pages/CreateVersion";
 import ConfirmationModal from "./ConfirmationModal";
 
@@ -22,15 +23,58 @@ const SummaryStep = ({ wizardData, onBack, datasetId }: SummaryStepProps) => {
   const handleCreate = async () => {
     setIsProcessing(true);
     
-    // Simulate processing time
-    await new Promise((resolve) => setTimeout(resolve, 2000));
+    try {
+      // Obtener el número de versión más alto actual
+      const { data: existingVersions, error: versionError } = await supabase
+        .from("dataset_versions")
+        .select("version_number")
+        .eq("dataset_id", datasetId)
+        .order("version_number", { ascending: false })
+        .limit(1);
 
-    toast({
-      title: "Versión creada exitosamente",
-      description: "El dashboard está listo para visualizar",
-    });
+      if (versionError) throw versionError;
 
-    navigate(`/datasets/${datasetId}/versions`);
+      const nextVersionNumber = existingVersions && existingVersions.length > 0 
+        ? existingVersions[0].version_number + 1 
+        : 1;
+
+      // Convertir parsedData a formato de objetos con headers
+      const headers = wizardData.headers;
+      const dataObjects = (wizardData.parsedData || []).map(row => {
+        const obj: Record<string, any> = {};
+        headers.forEach((header, index) => {
+          obj[header] = row[index];
+        });
+        return obj;
+      });
+
+      // Crear la nueva versión
+      const { error: insertError } = await supabase
+        .from("dataset_versions")
+        .insert({
+          dataset_id: datasetId,
+          version_number: nextVersionNumber,
+          file_path: wizardData.file?.name || "archivo.xlsx",
+          data: dataObjects,
+        });
+
+      if (insertError) throw insertError;
+
+      toast({
+        title: "Versión creada exitosamente",
+        description: `Versión ${nextVersionNumber} creada con ${dataObjects.length} registros`,
+      });
+
+      navigate(`/datasets/${datasetId}/versions`);
+    } catch (error: any) {
+      toast({
+        title: "Error al crear versión",
+        description: error.message,
+        variant: "destructive",
+      });
+    } finally {
+      setIsProcessing(false);
+    }
   };
 
   return (
