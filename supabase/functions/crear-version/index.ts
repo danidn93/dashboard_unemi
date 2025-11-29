@@ -143,14 +143,9 @@ serve(async (req) => {
     if (newVersion && comentariosColumn) {
       console.log('Iniciando análisis de comentarios en background...');
       
-      // Usar fetch para invocar la función de análisis sin esperar
-      fetch(`${supabaseUrl}/functions/v1/analizar-comentarios`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${supabaseKey}`,
-        },
-        body: JSON.stringify({ versionId: newVersion.id })
+      // Invocar la función de análisis usando el cliente de Supabase
+      supabase.functions.invoke('analizar-comentarios', {
+        body: { versionId: newVersion.id }
       }).catch(error => {
         console.error('Error iniciando análisis de comentarios:', error);
       });
