@@ -53,27 +53,62 @@ const ShareLinks = () => {
 
   const loadData = async () => {
     try {
-      // Cargar facultades con carreras
-      const { data: facultadesData, error: facError } = await supabase
-        .from("facultades")
-        .select("*")
-        .order("nombre");
+      // Cargar los datos de la versión para extraer facultades y carreras
+      const { data: versionData, error: versionError } = await supabase
+        .from("dataset_versions")
+        .select("data")
+        .eq("id", versionId)
+        .single();
 
-      if (facError) throw facError;
+      if (versionError) throw versionError;
 
-      const { data: carrerasData, error: carError } = await supabase
-        .from("carreras")
-        .select("*")
-        .order("nombre");
+      const dataArray = versionData.data as any[];
 
-      if (carError) throw carError;
+      // Detectar columnas de facultad y carrera
+      const sampleRow = dataArray[0] || {};
+      const facultadCol = Object.keys(sampleRow).find(k => 
+        k.toLowerCase().includes("facultad")
+      ) || "";
+      const carreraCol = Object.keys(sampleRow).find(k => 
+        k.toLowerCase().includes("carrera")
+      ) || "";
 
-      const facultadesWithCarreras = (facultadesData || []).map(fac => ({
-        ...fac,
-        carreras: (carrerasData || []).filter(car => car.facultad_id === fac.id)
-      }));
+      // Extraer facultades únicas
+      const facultadesMap = new Map<string, { id: string; nombre: string; carreras: any[] }>();
 
-      setFacultades(facultadesWithCarreras);
+      dataArray.forEach(row => {
+        const facNombre = row[facultadCol];
+        const carNombre = row[carreraCol];
+
+        if (facNombre && String(facNombre).trim()) {
+          const facKey = String(facNombre).trim();
+          
+          if (!facultadesMap.has(facKey)) {
+            facultadesMap.set(facKey, {
+              id: facKey, // Usar nombre como ID temporal
+              nombre: facKey,
+              carreras: []
+            });
+          }
+
+          if (carNombre && String(carNombre).trim()) {
+            const carKey = String(carNombre).trim();
+            const fac = facultadesMap.get(facKey)!;
+            
+            // Agregar carrera si no existe
+            if (!fac.carreras.find(c => c.nombre === carKey)) {
+              fac.carreras.push({
+                id: carKey, // Usar nombre como ID temporal
+                nombre: carKey,
+                facultad_id: facKey
+              });
+            }
+          }
+        }
+      });
+
+      const facultadesList = Array.from(facultadesMap.values());
+      setFacultades(facultadesList);
 
       // Cargar links existentes
       const { data: linksData, error: linksError } = await supabase
@@ -84,29 +119,23 @@ const ShareLinks = () => {
 
       if (linksError) throw linksError;
 
-      // Enriquecer links con nombres
-      const enrichedLinks = await Promise.all(
-        (linksData || []).map(async (link) => {
-          let facultad_nombre = null;
-          let carrera_nombre = null;
+      // Enriquecer links con nombres de los datos reales
+      const enrichedLinks = (linksData || []).map(link => {
+        let facultad_nombre = null;
+        let carrera_nombre = null;
 
-          if (link.facultad_id) {
-            const fac = facultadesWithCarreras.find(f => f.id === link.facultad_id);
-            facultad_nombre = fac?.nombre || null;
-          }
+        if (link.filters && typeof link.filters === 'object') {
+          const filters = link.filters as Record<string, any>;
+          facultad_nombre = filters[facultadCol] || null;
+          carrera_nombre = filters[carreraCol] || null;
+        }
 
-          if (link.carrera_id) {
-            const car = carrerasData?.find(c => c.id === link.carrera_id);
-            carrera_nombre = car?.nombre || null;
-          }
-
-          return {
-            ...link,
-            facultad_nombre,
-            carrera_nombre,
-          };
-        })
-      );
+        return {
+          ...link,
+          facultad_nombre: facultad_nombre || "Todas",
+          carrera_nombre,
+        };
+      });
 
       setLinks(enrichedLinks);
     } catch (error: any) {
@@ -141,18 +170,36 @@ const ShareLinks = () => {
     }
   };
 
-  const generateFacultadLink = async (facultadId: string, facultadNombre: string) => {
+  const generateFacultadLink = async (facultadNombre: string) => {
     try {
       const token = generateToken();
+      
+      // Obtener columna de facultad del primer registro
+      const { data: versionData } = await supabase
+        .from("dataset_versions")
+        .select("data")
+        .eq("id", versionId)
+        .single();
+
+      const dataArray = versionData?.data as any[];
+      const sampleRow = dataArray?.[0] || {};
+      const facultadCol = Object.keys(sampleRow).find(k => 
+        k.toLowerCase().includes("facultad")
+      ) || "Facultad";
+
+      const filters: Record<string, string> = {
+        [facultadCol]: facultadNombre
+      };
       
       const { error } = await supabase
         .from("share_links")
         .insert({
           dataset_id: versionId,
           link_type: "facultad",
-          facultad_id: facultadId,
+          facultad_id: null,
           carrera_id: null,
           token,
+          filters,
         });
 
       if (error) throw error;
@@ -172,18 +219,40 @@ const ShareLinks = () => {
     }
   };
 
-  const generateCarreraLink = async (facultadId: string, carreraId: string, carreraNombre: string) => {
+  const generateCarreraLink = async (facultadNombre: string, carreraNombre: string) => {
     try {
       const token = generateToken();
+      
+      // Obtener columnas de facultad y carrera del primer registro
+      const { data: versionData } = await supabase
+        .from("dataset_versions")
+        .select("data")
+        .eq("id", versionId)
+        .single();
+
+      const dataArray = versionData?.data as any[];
+      const sampleRow = dataArray?.[0] || {};
+      const facultadCol = Object.keys(sampleRow).find(k => 
+        k.toLowerCase().includes("facultad")
+      ) || "Facultad";
+      const carreraCol = Object.keys(sampleRow).find(k => 
+        k.toLowerCase().includes("carrera")
+      ) || "Carrera";
+
+      const filters: Record<string, string> = {
+        [facultadCol]: facultadNombre,
+        [carreraCol]: carreraNombre
+      };
       
       const { error } = await supabase
         .from("share_links")
         .insert({
           dataset_id: versionId,
           link_type: "carrera",
-          facultad_id: facultadId,
-          carrera_id: carreraId,
+          facultad_id: null,
+          carrera_id: null,
           token,
+          filters,
         });
 
       if (error) throw error;
@@ -370,7 +439,7 @@ const ShareLinks = () => {
                     </CardHeader>
                     <CardContent className="space-y-3">
                       <Button
-                        onClick={() => generateFacultadLink(fac.id, fac.nombre)}
+                        onClick={() => generateFacultadLink(fac.nombre)}
                         variant="outline"
                         className="w-full"
                       >
@@ -383,7 +452,7 @@ const ShareLinks = () => {
                           {fac.carreras.map((carrera) => (
                             <Button
                               key={carrera.id}
-                              onClick={() => generateCarreraLink(fac.id, carrera.id, carrera.nombre)}
+                              onClick={() => generateCarreraLink(fac.nombre, carrera.nombre)}
                               variant="ghost"
                               size="sm"
                               className="w-full justify-start"

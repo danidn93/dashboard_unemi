@@ -24,6 +24,96 @@ const SummaryStep = ({ wizardData, onBack, datasetId }: SummaryStepProps) => {
     setIsProcessing(true);
     
     try {
+      // Convertir parsedData a formato de objetos con headers
+      const headers = wizardData.headers;
+      const dataObjects = (wizardData.parsedData || []).map(row => {
+        const obj: Record<string, any> = {};
+        headers.forEach((header, index) => {
+          obj[header] = row[index];
+        });
+        return obj;
+      });
+
+      // Extraer facultades y carreras únicas de los datos
+      const facultadesUnicas = new Set<string>();
+      const carrerasPorFacultad: Record<string, Set<string>> = {};
+
+      dataObjects.forEach(row => {
+        const facultad = row[wizardData.facultadColumn];
+        const carrera = row[wizardData.carreraColumn];
+
+        if (facultad && String(facultad).trim()) {
+          const facNombre = String(facultad).trim();
+          facultadesUnicas.add(facNombre);
+
+          if (carrera && String(carrera).trim()) {
+            const carNombre = String(carrera).trim();
+            if (!carrerasPorFacultad[facNombre]) {
+              carrerasPorFacultad[facNombre] = new Set();
+            }
+            carrerasPorFacultad[facNombre].add(carNombre);
+          }
+        }
+      });
+
+      // Insertar o actualizar facultades
+      const facultadIds: Record<string, string> = {};
+      
+      for (const facNombre of Array.from(facultadesUnicas)) {
+        // Verificar si ya existe
+        const { data: existingFac } = await supabase
+          .from("facultades")
+          .select("id")
+          .eq("nombre", facNombre)
+          .single();
+
+        if (existingFac) {
+          facultadIds[facNombre] = existingFac.id;
+        } else {
+          // Insertar nueva facultad
+          const { data: newFac, error: facError } = await supabase
+            .from("facultades")
+            .insert({ nombre: facNombre })
+            .select("id")
+            .single();
+
+          if (facError) throw facError;
+          if (newFac) {
+            facultadIds[facNombre] = newFac.id;
+          }
+        }
+      }
+
+      // Insertar carreras
+      for (const [facNombre, carreras] of Object.entries(carrerasPorFacultad)) {
+        const facultadId = facultadIds[facNombre];
+        if (!facultadId) continue;
+
+        for (const carNombre of Array.from(carreras)) {
+          // Verificar si ya existe
+          const { data: existingCar } = await supabase
+            .from("carreras")
+            .select("id")
+            .eq("nombre", carNombre)
+            .eq("facultad_id", facultadId)
+            .single();
+
+          if (!existingCar) {
+            // Insertar nueva carrera
+            const { error: carError } = await supabase
+              .from("carreras")
+              .insert({
+                facultad_id: facultadId,
+                nombre: carNombre,
+              });
+
+            if (carError) {
+              console.error("Error insertando carrera:", carError);
+            }
+          }
+        }
+      }
+
       // Obtener el número de versión más alto actual
       const { data: existingVersions, error: versionError } = await supabase
         .from("dataset_versions")
@@ -37,16 +127,6 @@ const SummaryStep = ({ wizardData, onBack, datasetId }: SummaryStepProps) => {
       const nextVersionNumber = existingVersions && existingVersions.length > 0 
         ? existingVersions[0].version_number + 1 
         : 1;
-
-      // Convertir parsedData a formato de objetos con headers
-      const headers = wizardData.headers;
-      const dataObjects = (wizardData.parsedData || []).map(row => {
-        const obj: Record<string, any> = {};
-        headers.forEach((header, index) => {
-          obj[header] = row[index];
-        });
-        return obj;
-      });
 
       // Crear la nueva versión
       const { error: insertError } = await supabase
@@ -62,7 +142,7 @@ const SummaryStep = ({ wizardData, onBack, datasetId }: SummaryStepProps) => {
 
       toast({
         title: "Versión creada exitosamente",
-        description: `Versión ${nextVersionNumber} creada con ${dataObjects.length} registros`,
+        description: `Versión ${nextVersionNumber} con ${dataObjects.length} registros, ${facultadesUnicas.size} facultades y ${Object.values(carrerasPorFacultad).reduce((sum, set) => sum + set.size, 0)} carreras`,
       });
 
       navigate(`/datasets/${datasetId}/versions`);
