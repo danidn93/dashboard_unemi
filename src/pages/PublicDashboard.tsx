@@ -48,7 +48,7 @@ const PublicDashboard = () => {
       const { data: versionData, error: versionError } = await supabase
         .from("dataset_versions")
         .select("data")
-        .eq("id", linkInfo.dataset_id)
+        .eq("id", linkInfo.version_id)
         .single();
 
       if (versionError) throw versionError;
