@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
 import { ArrowLeft, Check, FileText, Columns, Target } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
@@ -19,6 +20,24 @@ const SummaryStep = ({ wizardData, onBack, datasetId }: SummaryStepProps) => {
   const { toast } = useToast();
   const [showModal, setShowModal] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [processingProgress, setProcessingProgress] = useState(0);
+
+  // Simular progreso de carga mientras se procesa
+  useEffect(() => {
+    let interval: NodeJS.Timeout;
+    if (isProcessing) {
+      setProcessingProgress(0);
+      interval = setInterval(() => {
+        setProcessingProgress((prev) => {
+          if (prev >= 90) return prev; // No llega a 100% hasta que termine realmente
+          return prev + Math.random() * 15;
+        });
+      }, 500);
+    } else {
+      setProcessingProgress(0);
+    }
+    return () => clearInterval(interval);
+  }, [isProcessing]);
 
   const handleCreate = async () => {
     setIsProcessing(true);
@@ -46,7 +65,13 @@ const SummaryStep = ({ wizardData, onBack, datasetId }: SummaryStepProps) => {
         }
       });
 
-      if (error) throw error;
+      if (error) {
+        console.error('Error de la función:', error);
+        throw new Error(error.message || 'Error al invocar la función');
+      }
+
+      // Completar la barra de progreso
+      setProcessingProgress(100);
 
       const { version, stats } = data;
 
@@ -65,6 +90,7 @@ const SummaryStep = ({ wizardData, onBack, datasetId }: SummaryStepProps) => {
       });
     } finally {
       setIsProcessing(false);
+      setProcessingProgress(0);
     }
   };
 
@@ -76,6 +102,24 @@ const SummaryStep = ({ wizardData, onBack, datasetId }: SummaryStepProps) => {
           Revisa la información antes de crear la versión
         </p>
       </div>
+
+      {/* Barra de progreso durante el procesamiento */}
+      {isProcessing && (
+        <Card className="border-accent/50 bg-accent/5">
+          <CardContent className="pt-6">
+            <div className="space-y-3">
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-muted-foreground">Procesando datos...</span>
+                <span className="font-semibold text-accent">{Math.round(processingProgress)}%</span>
+              </div>
+              <Progress value={processingProgress} className="h-3" />
+              <p className="text-xs text-muted-foreground text-center">
+                Creando versión, procesando facultades, carreras y preparando análisis de comentarios
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       <div className="grid gap-4 max-w-3xl mx-auto">
         <Card className="border-primary/20">

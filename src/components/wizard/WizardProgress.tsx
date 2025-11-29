@@ -1,5 +1,6 @@
 import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Progress } from "@/components/ui/progress";
 
 interface Step {
   id: number;
@@ -13,8 +14,20 @@ interface WizardProgressProps {
 }
 
 const WizardProgress = ({ steps, currentStep }: WizardProgressProps) => {
+  const progressPercentage = ((currentStep - 1) / (steps.length - 1)) * 100;
+
   return (
-    <div className="w-full py-6">
+    <div className="w-full py-6 space-y-4">
+      {/* Barra de progreso con porcentaje */}
+      <div className="space-y-2">
+        <div className="flex items-center justify-between text-sm">
+          <span className="text-muted-foreground">Progreso del wizard</span>
+          <span className="font-semibold text-accent">{Math.round(progressPercentage)}%</span>
+        </div>
+        <Progress value={progressPercentage} className="h-2" />
+      </div>
+
+      {/* Indicadores de pasos */}
       <div className="flex items-center justify-between">
         {steps.map((step, index) => (
           <div key={step.id} className="flex items-center flex-1">
