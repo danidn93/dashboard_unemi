@@ -14,6 +14,7 @@ import ShareLinks from "./pages/ShareLinks";
 import PublicDashboard from "./pages/PublicDashboard";
 import NotFound from "./pages/NotFound";
 import PublicStaticDashboard from "./pages/PublicStaticDashboard";
+import PublicFullDashboard from "./pages/PublicFullDashboard";
 
 const queryClient = new QueryClient();
 
@@ -36,7 +37,8 @@ const App = () => (
           <Route path="/datasets/:datasetId/versions/:versionId/dashboard" element={<Dashboard />} />
           <Route path="/datasets/:datasetId/versions/:versionId/share-links" element={<ShareLinks />} />
           <Route path="/public/:token" element={<PublicDashboard />} />
-          <Route path="/public-static/:token" element={<PublicStaticDashboard />} />        
+          <Route path="/public-static/:token" element={<PublicStaticDashboard />} />  
+          <Route path="/public-dashboard/:token" element={<PublicFullDashboard />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </BrowserRouter>

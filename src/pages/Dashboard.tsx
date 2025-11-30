@@ -1,20 +1,36 @@
-// =====================================
-// DASHBOARD.TSX COMPLETO REDISEÑADO
-// =====================================
+// ======================================================
+// DASHBOARD INTERNO COMPLETO (CON BOTONES)
+// ======================================================
 
 import { useEffect, useRef, useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useLocation, useNavigate } from "react-router-dom";
 import Chart from "chart.js/auto";
 
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
+
 import { Button } from "@/components/ui/button";
-import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
+import {
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem,
+} from "@/components/ui/select";
 
 import { FileDown, Share2 } from "lucide-react";
 
+// IMÁGENES PDF
 import portadaImg from "@/assets/pdf/portada.png";
 import curvaImg from "@/assets/pdf/curva.png";
 import footerImg from "@/assets/pdf/footer.png";
+
+// FUNCIÓN PDF
 import { generateReportPDF } from "@/utils/generateReportPdf";
 
 // ------------------------------------------------
@@ -41,9 +57,7 @@ interface Data {
   votos_por_numero?: any;
 }
 
-// ------------------------------------------------
-// Función para primera letra en mayúscula por palabra
-// ------------------------------------------------
+// Title Case
 function toTitle(str: string) {
   return str
     .toLowerCase()
@@ -52,26 +66,21 @@ function toTitle(str: string) {
     .join(" ");
 }
 
-// ------------------------------------------------
-// Dashboard principal
-// ------------------------------------------------
 export default function Dashboard() {
-  const { versionId, datasetId } = useParams<{ versionId: string; datasetId: string }>();
+  const { versionId } = useParams();
   const navigate = useNavigate();
 
   const [data, setData] = useState<Data | null>(null);
   const [loading, setLoading] = useState(true);
+
   const [selectedFacIdx, setSelectedFacIdx] = useState(0);
   const [selectedCarIdx, setSelectedCarIdx] = useState(0);
 
-  // Modal PDF
+  // MODAL PDF
   const [modalPDF, setModalPDF] = useState(false);
   const [pdfFacultadIdx, setPdfFacultadIdx] = useState(0);
   const [pdfCarreraIdx, setPdfCarreraIdx] = useState(0);
 
-  // ------------------------------------------------
-  // Canvases y gráficos
-  // ------------------------------------------------
   const canvases = {
     facultades: useRef<HTMLCanvasElement>(null),
     globalCriterios: useRef<HTMLCanvasElement>(null),
@@ -81,27 +90,22 @@ export default function Dashboard() {
 
   const charts = useRef<Record<string, Chart>>({});
 
-  // ------------------------------------------------
-  // Quitar línea blanca global
-  // ------------------------------------------------
+  // Remove white background
   useEffect(() => {
     const style = document.createElement("style");
     style.innerHTML = `
-      body {
-        margin: 0 !important;
-        padding: 0 !important;
-        background: linear-gradient(120deg,#1c3247 70%,#3c7aa0 100%) !important;
-      }
-    `;
+      body { margin: 0 !important; padding: 0 !important;
+      background: linear-gradient(120deg,#1c3247 70%,#3c7aa0 100%) !important; }`;
     document.head.appendChild(style);
   }, []);
 
-  // ------------------------------------------------
-  // Cargar datos desde Supabase
-  // ------------------------------------------------
+  // ========================================
+  // CARGAR DATA
+  // ========================================
   useEffect(() => {
     const cargar = async () => {
       try {
+        // Obtener versión
         const vRes = await fetch(
           `${import.meta.env.VITE_SUPABASE_URL}/rest/v1/dataset_versions?id=eq.${versionId}&select=periodo,dataset_id`,
           {
@@ -114,6 +118,7 @@ export default function Dashboard() {
 
         const version = (await vRes.json())[0];
 
+        // Obtener dataset
         const dRes = await fetch(
           `${import.meta.env.VITE_SUPABASE_URL}/rest/v1/datasets?id=eq.${version.dataset_id}&select=nombre`,
           {
@@ -126,19 +131,15 @@ export default function Dashboard() {
 
         const datasetName = (await dRes.json())[0]?.nombre || "Sin nombre";
 
+        // Obtener análisis
         const aRes = await fetch(
           `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/analisis-version`,
           {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
-              apikey:
-                import.meta.env.VITE_SUPABASE_SERVICE_ROLE_KEY ||
-                import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
-              Authorization: `Bearer ${
-                import.meta.env.VITE_SUPABASE_SERVICE_ROLE_KEY ||
-                import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
-              }`,
+              apikey: import.meta.env.VITE_SUPABASE_SERVICE_ROLE_KEY,
+              Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_SERVICE_ROLE_KEY}`,
             },
             body: JSON.stringify({ versionId }),
           }
@@ -151,48 +152,43 @@ export default function Dashboard() {
           criterios: analisis.criterios,
           facultades: analisis.facultades,
           datasetName,
-          periodo: version.periodo || "Sin período",
+          periodo: version.periodo || "",
           votos_por_numero: analisis.votos_por_numero,
         });
-      } catch (err) {
-        console.error(err);
+      } catch (e) {
         alert("Error al cargar dashboard");
       } finally {
         setLoading(false);
       }
     };
 
-    if (versionId) cargar();
+    cargar();
   }, [versionId]);
 
-  // ------------------------------------------------
-  // Render gráficos cuando data cambia
-  // ------------------------------------------------
+  // ========================================
+  // RENDER GRÁFICOS
+  // ========================================
   useEffect(() => {
     if (!data) return;
 
-    Object.values(charts.current).forEach((c) => c.destroy());
+    Object.values(charts.current).forEach((c) => c?.destroy());
     charts.current = {};
 
-    // --------------------------
-    // PLUGIN etiquetas barras
-    // --------------------------
+    // Plugins
     const barLabels = {
       id: "barLabels",
       afterDatasetsDraw(chart: Chart) {
         const ctx = chart.ctx;
         ctx.save();
-        ctx.font = "bold 13px 'Segoe UI', Arial";
+        ctx.font = "bold 13px Segoe UI, Arial";
         ctx.fillStyle = "#fc7e00";
         ctx.textAlign = "center";
         ctx.textBaseline = "bottom";
 
-        chart.data.datasets.forEach((dataset, i) => {
-          chart.getDatasetMeta(i).data.forEach((bar: any, j) => {
-            const value = dataset.data[j];
-            if (typeof value === "number") {
-              ctx.fillText(value.toFixed(2) + "%", bar.x, bar.y - 6);
-            }
+        chart.data.datasets.forEach((ds, i) => {
+          chart.getDatasetMeta(i).data.forEach((bar: any, j: number) => {
+            const val = ds.data[j] as number;
+            ctx.fillText(val.toFixed(1) + "%", bar.x, bar.y - 6);
           });
         });
 
@@ -200,9 +196,6 @@ export default function Dashboard() {
       },
     };
 
-    // --------------------------
-    // PLUGIN radar corregido
-    // --------------------------
     const radarLabels = {
       id: "radarLabels",
       afterDatasetsDraw(chart: Chart) {
@@ -210,28 +203,24 @@ export default function Dashboard() {
         if (!scale) return;
 
         const ctx = chart.ctx;
-
         ctx.save();
-        ctx.font = "bold 10px 'Segoe UI', Arial";
+        ctx.font = "bold 10px Segoe UI, Arial";
         ctx.fillStyle = "#fc7e00";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
 
-        const dataset = chart.data.datasets[0];
+        const ds = chart.data.datasets[0];
         const meta = chart.getDatasetMeta(0);
 
         meta.data.forEach((point: any, i: number) => {
-          const value = dataset.data[i];
+          const value = ds.data[i] as number;
+          const angle = scale.getIndexAngle(i) - Math.PI / 2;
+          const radius = scale.getDistanceFromCenterForValue(value) + 18;
 
-          if (typeof value === "number") {
-            const angle = scale.getIndexAngle(i) - Math.PI / 2;
-            const radius = scale.getDistanceFromCenterForValue(value) + 16;
+          const x = scale.xCenter + Math.cos(angle) * radius;
+          const y = scale.yCenter + Math.sin(angle) * radius;
 
-            const x = scale.xCenter + Math.cos(angle) * radius;
-            const y = scale.yCenter + Math.sin(angle) * radius;
-
-            ctx.fillText(value.toFixed(1) + "%", x, y);
-          }
+          ctx.fillText(value.toFixed(1) + "%", x, y);
         });
 
         ctx.restore();
@@ -240,13 +229,11 @@ export default function Dashboard() {
 
     Chart.register(barLabels, radarLabels);
 
-    // ------------------------------------------------
-    // Gráfico Facultades
-    // ------------------------------------------------
+    // FACULTADES
     charts.current.facultades = new Chart(canvases.facultades.current!, {
       type: "bar",
       data: {
-        labels: data.facultades.map((f) => f.nombre.split(" ")),
+        labels: data.facultades.map((f) => toTitle(f.nombre)),
         datasets: [
           {
             data: data.facultades.map((f) => f.total),
@@ -256,19 +243,13 @@ export default function Dashboard() {
         ],
       },
       options: {
-        responsive: true,
         plugins: { legend: { display: false }, barLabels: true },
-        scales: {
-          y: { beginAtZero: true, max: 100 },
-          x: { ticks: { font: { weight: "bold", size: 13 } } },
-        },
+        scales: { y: { beginAtZero: true, max: 100 } },
       },
     });
 
-    // ------------------------------------------------
-    // Gráfico Global Criterios
-    // ------------------------------------------------
-    const promedios = data.criterios.map((_, i) => {
+    // PROM GLOBAL
+    const proms = data.criterios.map((_, i) => {
       let sum = 0,
         count = 0;
       data.facultades.forEach((f) =>
@@ -279,7 +260,7 @@ export default function Dashboard() {
           }
         })
       );
-      return count > 0 ? sum / count : 0;
+      return count ? sum / count : 0;
     });
 
     charts.current.global = new Chart(canvases.globalCriterios.current!, {
@@ -287,11 +268,10 @@ export default function Dashboard() {
       data: {
         labels: data.criterios,
         datasets: [
-          { data: promedios, backgroundColor: "#fc7e00", borderRadius: 6 },
+          { data: proms, backgroundColor: "#fc7e00", borderRadius: 6 },
         ],
       },
       options: {
-        responsive: true,
         plugins: { legend: { display: false }, barLabels: true },
         scales: { y: { max: 100 } },
       },
@@ -300,43 +280,41 @@ export default function Dashboard() {
     actualizarDetalle();
   }, [data]);
 
-  // ------------------------------------------------
-  // Actualizar gráfico de Facultad/Carrera seleccionada
-  // ------------------------------------------------
   const actualizarDetalle = () => {
     if (!data) return;
 
     const fac = data.facultades[selectedFacIdx];
     const car = fac.carreras[selectedCarIdx];
 
-    // Barras
+    // DETALLE BARRAS
     if (charts.current.detalle) charts.current.detalle.destroy();
     charts.current.detalle = new Chart(canvases.detalle.current!, {
       type: "bar",
       data: {
         labels: data.criterios,
         datasets: [
-          { data: car.criterios, backgroundColor: "#fc7e00", borderRadius: 6 },
+          {
+            data: car.criterios,
+            backgroundColor: "#fc7e00",
+            borderRadius: 6,
+          },
         ],
       },
       options: {
-        responsive: true,
         plugins: { legend: { display: false }, barLabels: true },
         scales: { y: { max: 100 } },
       },
     });
 
-    // Radar
+    // RADAR
     if (charts.current.radar) charts.current.radar.destroy();
     charts.current.radar = new Chart(canvases.radar.current!, {
       type: "radar",
       data: {
-        labels: data.criterios.map((label) =>
-          label.length > 28 ? label.match(/.{1,28}/g)! : label
-        ),
+        labels: data.criterios,
         datasets: [
           {
-            label: car.nombre,
+            label: toTitle(car.nombre),
             data: car.criterios,
             backgroundColor: "rgba(63,122,160,0.18)",
             borderColor: "#fc7e00",
@@ -345,29 +323,27 @@ export default function Dashboard() {
         ],
       },
       options: {
-        responsive: true,
-        plugins: { legend: { display: false } },
+        plugins: { legend: { display: false }, tooltip: { enabled: false } },
         scales: {
           r: {
             suggestedMin: 60,
             suggestedMax: 100,
-            pointLabels: {
-              font: { size: 10, weight: "bold" },
-              padding: 10,
-            },
+            pointLabels: { display: false },
           },
         },
       },
     });
   };
 
-  useEffect(() => {
-    if (data) actualizarDetalle();
-  }, [selectedFacIdx, selectedCarIdx, data]);
+  useEffect(() => actualizarDetalle(), [
+    selectedFacIdx,
+    selectedCarIdx,
+    data,
+  ]);
 
-  // ------------------------------------------------
-  // Render principal
-  // ------------------------------------------------
+  // ======================================
+  // RENDER
+  // ======================================
   if (loading)
     return (
       <div className="text-white text-3xl text-center mt-24">
@@ -385,14 +361,15 @@ export default function Dashboard() {
   const fac = data.facultades[selectedFacIdx];
 
   return (
-    <div className="min-h-screen font-sans" style={{ background: "transparent" }}>
-      
-      {/* ------------------------- */}
-      {/* BOTONES SUPERIORES SHADCN */}
-      {/* ------------------------- */}
+    <div
+      className="min-h-screen font-sans"
+      style={{ background: "transparent" }}
+    >
+      {/* ============================== */}
+      {/*     BOTONES                    */}
+      {/* ============================== */}
       <div className="flex flex-col gap-3 w-48 ml-auto mr-8 mt-6">
-
-        {/* BOTÓN: GENERAR PDF */}
+        {/* PDF */}
         <Dialog open={modalPDF} onOpenChange={setModalPDF}>
           <Button
             className="bg-accent hover:bg-accent/90 text-accent-foreground rounded-lg h-12 text-base font-semibold"
@@ -405,19 +382,17 @@ export default function Dashboard() {
             <DialogHeader>
               <DialogTitle>Generar Reporte PDF</DialogTitle>
               <DialogDescription>
-                Selecciona la facultad y carrera para generar el reporte.
+                Selecciona la facultad y carrera.
               </DialogDescription>
             </DialogHeader>
 
             <div className="space-y-4 py-4">
-
-              {/* SELECT DE FACULTAD */}
-              <div className="space-y-2">
+              <div>
                 <label className="text-sm font-semibold">Facultad:</label>
                 <Select
                   value={pdfFacultadIdx.toString()}
                   onValueChange={(v) => {
-                    setPdfFacultadIdx(parseInt(v));
+                    setPdfFacultadIdx(+v);
                     setPdfCarreraIdx(0);
                   }}
                 >
@@ -425,29 +400,28 @@ export default function Dashboard() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {data.facultades.map((f, idx) => (
-                      <SelectItem key={idx} value={idx.toString()}>
-                        {f.nombre}
+                    {data.facultades.map((f, i) => (
+                      <SelectItem key={i} value={i.toString()}>
+                        {toTitle(f.nombre)}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               </div>
 
-              {/* SELECT DE CARRERA */}
-              <div className="space-y-2">
+              <div>
                 <label className="text-sm font-semibold">Carrera:</label>
                 <Select
                   value={pdfCarreraIdx.toString()}
-                  onValueChange={(v) => setPdfCarreraIdx(parseInt(v))}
+                  onValueChange={(v) => setPdfCarreraIdx(+v)}
                 >
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {data.facultades[pdfFacultadIdx].carreras.map((c, idx) => (
-                      <SelectItem key={idx} value={idx.toString()}>
-                        {c.nombre} ({c.total}%)
+                    {data.facultades[pdfFacultadIdx].carreras.map((c, i) => (
+                      <SelectItem key={i} value={i.toString()}>
+                        {toTitle(c.nombre)} ({c.total}%)
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -467,23 +441,21 @@ export default function Dashboard() {
                       facultad: toTitle(fac.nombre),
                       carrera: toTitle(car.nombre),
                       periodo: data.periodo,
-                      introduccion: `El presente informe corresponde al estudio de satisfacción estudiantil aplicado a la carrera ${toTitle(
+                      introduccion: `Informe correspondiente a la carrera ${toTitle(
                         car.nombre
-                      )}, perteneciente a la ${toTitle(
+                      )}, de la ${toTitle(
                         fac.nombre
-                      )}, durante el período ${data.periodo}.`,
+                      )}, en el período ${data.periodo}.`,
                       metodologia:
-                        "El análisis considera resultados agregados por criterio, carrera y facultad, con base en la Encuesta Institucional de Satisfacción Estudiantil aplicada en línea.",
+                        "El análisis considera valores por criterio, carrera y facultad.",
                       conclusiones:
-                        "Los valores globales reflejan una percepción favorable del estudiantado y permiten identificar áreas de fortaleza y oportunidades de mejora.",
+                        "Los resultados evidencian un desempeño positivo.",
                       recomendaciones:
-                        "Se recomienda fortalecer los criterios con puntuaciones más bajas y mantener prácticas institucionales con alta valoración.",
+                        "Atender los criterios con menor puntuación.",
                     },
-
                     portadaImg,
                     curvaImg,
                     footerImg,
-
                     chartRefs: {
                       global: canvases.globalCriterios.current,
                       detalle: canvases.detalle.current,
@@ -494,21 +466,23 @@ export default function Dashboard() {
               >
                 <FileDown className="mr-2 h-4 w-4" /> Generar Reporte
               </Button>
-
             </div>
           </DialogContent>
         </Dialog>
 
-        {/* BOTÓN: GESTIONAR LINKS */}
+        {/* GESTIONAR LINKS */}
         <Button
           className="bg-accent hover:bg-accent/90 text-accent-foreground rounded-lg h-12 text-base font-semibold"
           onClick={() =>
-            navigate(`/datasets/${datasetId}/versions/${versionId}/share-links`)
+            navigate(
+              `/datasets/${data.datasetName}/versions/${versionId}/share-links`
+            )
           }
         >
           <Share2 className="mr-2 h-5 w-5" /> Gestionar Links
         </Button>
 
+        {/* COMPARTIR */}
         <Button
           className="bg-[#3c7aa0] hover:bg-[#3c7aa0]/90 text-white rounded-lg h-12 text-base font-semibold"
           onClick={async () => {
@@ -528,22 +502,20 @@ export default function Dashboard() {
 
               const { url } = await res.json();
               await navigator.clipboard.writeText(url);
-
-              alert("Link público copiado al portapapeles:\n" + url);
-            } catch (e) {
-              console.error(e);
-              alert("Error al generar link público");
+              alert("Link público copiado:\n" + url);
+            } catch (err) {
+              alert("Error al generar link público.");
             }
           }}
         >
           <Share2 className="mr-2 h-5 w-5" /> Compartir Dashboard
         </Button>
-
       </div>
-      {/* ------------------------- */}
 
-      {/* RESTO DEL CONTENIDO */}
-      {/* ------------------------- */}
+      {/* ====================================================== */}
+      {/*  CONTENIDO PRINCIPAL */}
+      {/* ====================================================== */}
+
       <div
         style={{
           maxWidth: "1200px",
@@ -554,73 +526,46 @@ export default function Dashboard() {
           boxShadow: "0 6px 24px rgba(28,50,71,0.13)",
         }}
       >
-
         <h1 className="text-3xl font-bold text-[#1c3247]">
           Dashboard de Facultades y Carreras
         </h1>
 
         <div className="mt-4 text-lg">
-          <strong className="text-[#fc7e00]">Dataset:</strong> {data.datasetName} |
-          <strong className="text-[#fc7e00] ml-3">Período:</strong> {data.periodo}
+          <strong className="text-[#fc7e00]">Dataset:</strong>{" "}
+          {data.datasetName} |
+          <strong className="text-[#fc7e00] ml-3">Período:</strong>{" "}
+          {data.periodo}
         </div>
 
         {/* GLOBAL */}
         <div className="flex items-center gap-4 mt-6">
           <span className="text-xl font-bold text-[#1c3247]">
-            Porcentaje Global de las Facultades:
+            Porcentaje Global:
           </span>
           <div className="bg-[#fc7e00] text-white text-4xl font-bold px-10 py-4 rounded-xl">
             {data.global.toFixed(2)}%
           </div>
         </div>
 
-        {/* GRÁFICO DE FACULTADES */}
-        <h2 className="text-[#1c3247] text-xl mt-10">Resumen General de Facultades</h2>
+        {/* FACULTADES */}
+        <h2 className="text-[#1c3247] text-xl mt-10">
+          Resumen General de Facultades
+        </h2>
         <canvas ref={canvases.facultades}></canvas>
 
-        {/* TABLA RESUMEN */}
-        <table className="w-full mt-6">
-          <thead className="bg-[#3c7aa0] text-white">
-            <tr>
-              <th className="p-3 text-left">Facultad</th>
-              <th>Global</th>
-              <th>Mejor Carrera</th>
-              <th>Peor Carrera</th>
-            </tr>
-          </thead>
-
-          <tbody>
-            {data.facultades.map((f) => {
-              const mejor = f.carreras.reduce((a, b) => (a.total > b.total ? a : b));
-              const peor = f.carreras.reduce((a, b) => (a.total < b.total ? a : b));
-
-              return (
-                <tr key={f.nombre}>
-                  <td className="p-3 font-semibold">{f.nombre}</td>
-                  <td className="text-center">
-                    <span className="px-4 py-1 rounded-md bg-[#fc7e00] text-white font-bold">
-                      {f.total.toFixed(2)}%
-                    </span>
-                  </td>
-                  <td>{mejor.nombre} ({mejor.total.toFixed(2)}%)</td>
-                  <td>{peor.nombre} ({peor.total.toFixed(2)}%)</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-
-        {/* CRITERIOS GLOBALES */}
-        <h2 className="text-[#1c3247] text-xl mt-10">Porcentaje Global por Criterio</h2>
+        {/* CRITERIOS */}
+        <h2 className="text-[#1c3247] text-xl mt-10">
+          Porcentaje Global por Criterio
+        </h2>
         <canvas
           ref={canvases.globalCriterios}
-          style={{ width: "100%", height: "280px" }}
+          style={{ width: "100%", height: "300px" }}
         ></canvas>
 
-        {/* --------------------------------------------- */}
-        {/* DETALLE POR FACULTAD */}
-        {/* --------------------------------------------- */}
-        <h2 className="text-[#1c3247] text-xl mt-10">Detalle por Facultad</h2>
+        {/* DETALLE */}
+        <h2 className="text-[#1c3247] text-xl mt-10">
+          Detalle por Facultad
+        </h2>
 
         <select
           value={selectedFacIdx}
@@ -632,16 +577,16 @@ export default function Dashboard() {
         >
           {data.facultades.map((f, i) => (
             <option key={i} value={i}>
-              {f.nombre}
+              {toTitle(f.nombre)}
             </option>
           ))}
         </select>
 
         <h3 className="mt-4 text-xl font-semibold">
-          {fac.nombre} ({fac.total.toFixed(2)}%)
+          {toTitle(fac.nombre)} ({fac.total.toFixed(2)}%)
         </h3>
 
-        {/* TABLA DE CARRERAS */}
+        {/* TABLA CARRERAS */}
         <table className="w-full mt-4 border-collapse">
           <thead className="bg-[#1c3247] text-white">
             <tr>
@@ -649,7 +594,6 @@ export default function Dashboard() {
               <th className="p-2 text-center">Total</th>
             </tr>
           </thead>
-
           <tbody>
             {fac.carreras.map((car, i) => {
               const color =
@@ -661,8 +605,11 @@ export default function Dashboard() {
 
               return (
                 <tr key={i}>
-                  <td className="p-2 border-b">{car.nombre}</td>
-                  <td className="p-2 text-center font-bold border-b" style={{ color }}>
+                  <td className="p-2 border-b">{toTitle(car.nombre)}</td>
+                  <td
+                    className="p-2 text-center font-bold border-b"
+                    style={{ color }}
+                  >
                     {car.total.toFixed(1)}%
                   </td>
                 </tr>
@@ -680,7 +627,7 @@ export default function Dashboard() {
         >
           {fac.carreras.map((c, i) => (
             <option key={i} value={i}>
-              {c.nombre}
+              {toTitle(c.nombre)}
             </option>
           ))}
         </select>
@@ -691,7 +638,6 @@ export default function Dashboard() {
         {/* RADAR */}
         <h3 className="text-[#1c3247] text-xl mt-10">Radar de la Carrera</h3>
         <canvas ref={canvases.radar} className="w-full h-[320px]"></canvas>
-
       </div>
     </div>
   );
