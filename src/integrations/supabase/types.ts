@@ -1,6 +1,9 @@
+<<<<<<< HEAD
 Need to install the following packages:
 supabase@2.63.1
 Ok to proceed? (y) 
+=======
+>>>>>>> 20f347d6bf4a2bc89fc1bb812bdf4c6aae84fada
 export type Json =
   | string
   | number
@@ -90,6 +93,7 @@ export type Database = {
           },
         ]
       }
+<<<<<<< HEAD
       dataset_analysis: {
         Row: {
           conteo: Json
@@ -195,6 +199,34 @@ export type Database = {
           periodo?: string
           total_columns?: number | null
           total_rows?: number | null
+=======
+      dataset_versions: {
+        Row: {
+          comentarios_column: string | null
+          created_at: string
+          data: Json
+          dataset_id: string
+          file_path: string
+          id: string
+          version_number: number
+        }
+        Insert: {
+          comentarios_column?: string | null
+          created_at?: string
+          data: Json
+          dataset_id: string
+          file_path: string
+          id?: string
+          version_number: number
+        }
+        Update: {
+          comentarios_column?: string | null
+          created_at?: string
+          data?: Json
+          dataset_id?: string
+          file_path?: string
+          id?: string
+>>>>>>> 20f347d6bf4a2bc89fc1bb812bdf4c6aae84fada
           version_number?: number
         }
         Relationships: [
@@ -213,7 +245,10 @@ export type Database = {
           descripcion: string | null
           id: string
           nombre: string
+<<<<<<< HEAD
           periodo: string
+=======
+>>>>>>> 20f347d6bf4a2bc89fc1bb812bdf4c6aae84fada
           updated_at: string
           user_id: string
         }
@@ -222,7 +257,10 @@ export type Database = {
           descripcion?: string | null
           id?: string
           nombre: string
+<<<<<<< HEAD
           periodo: string
+=======
+>>>>>>> 20f347d6bf4a2bc89fc1bb812bdf4c6aae84fada
           updated_at?: string
           user_id: string
         }
@@ -231,7 +269,10 @@ export type Database = {
           descripcion?: string | null
           id?: string
           nombre?: string
+<<<<<<< HEAD
           periodo?: string
+=======
+>>>>>>> 20f347d6bf4a2bc89fc1bb812bdf4c6aae84fada
           updated_at?: string
           user_id?: string
         }

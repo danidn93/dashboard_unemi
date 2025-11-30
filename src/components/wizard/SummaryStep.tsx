@@ -4,7 +4,11 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { ArrowLeft, Check, FileText, Columns, Target } from "lucide-react";
+<<<<<<< HEAD
 import { toast } from "@/components/ui/sonner";
+=======
+import { useToast } from "@/hooks/use-toast";
+>>>>>>> 20f347d6bf4a2bc89fc1bb812bdf4c6aae84fada
 import { supabase } from "@/integrations/supabase/client";
 import type { WizardData } from "@/pages/CreateVersion";
 import ConfirmationModal from "./ConfirmationModal";
@@ -17,7 +21,11 @@ interface SummaryStepProps {
 
 const SummaryStep = ({ wizardData, onBack, datasetId }: SummaryStepProps) => {
   const navigate = useNavigate();
+<<<<<<< HEAD
   
+=======
+  const { toast } = useToast();
+>>>>>>> 20f347d6bf4a2bc89fc1bb812bdf4c6aae84fada
   const [showModal, setShowModal] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [processingProgress, setProcessingProgress] = useState(0);
@@ -41,6 +49,7 @@ const SummaryStep = ({ wizardData, onBack, datasetId }: SummaryStepProps) => {
 
   const handleCreate = async () => {
     setIsProcessing(true);
+<<<<<<< HEAD
 
     try {
       const headers = wizardData.headers;
@@ -97,6 +106,58 @@ const SummaryStep = ({ wizardData, onBack, datasetId }: SummaryStepProps) => {
       toast.error(e.message);
     } finally {
       setIsProcessing(false);
+=======
+    
+    try {
+      // Convertir parsedData a formato de objetos con headers
+      const headers = wizardData.headers;
+      const dataObjects = (wizardData.parsedData || []).map(row => {
+        const obj: Record<string, any> = {};
+        headers.forEach((header, index) => {
+          obj[header] = row[index];
+        });
+        return obj;
+      });
+
+      // Llamar a la edge function que maneja todo el procesamiento
+      const { data, error } = await supabase.functions.invoke('crear-version', {
+        body: {
+          datasetId,
+          dataObjects,
+          facultadColumn: wizardData.facultadColumn,
+          carreraColumn: wizardData.carreraColumn,
+          fileName: wizardData.file?.name || "archivo.xlsx",
+          comentariosColumn: wizardData.comentariosColumn,
+        }
+      });
+
+      if (error) {
+        console.error('Error de la función:', error);
+        throw new Error(error.message || 'Error al invocar la función');
+      }
+
+      // Completar la barra de progreso
+      setProcessingProgress(100);
+
+      const { version, stats } = data;
+
+      toast({
+        title: "Versión creada exitosamente",
+        description: `Versión ${version.version_number} con ${stats.registros} registros, ${stats.facultades} facultades y ${stats.carreras} carreras. El análisis de comentarios se procesará en segundo plano.`,
+      });
+
+      navigate(`/datasets/${datasetId}/versions`);
+    } catch (error: any) {
+      console.error('Error completo:', error);
+      toast({
+        title: "Error al crear versión",
+        description: error.message || "Error desconocido al procesar la solicitud",
+        variant: "destructive",
+      });
+    } finally {
+      setIsProcessing(false);
+      setProcessingProgress(0);
+>>>>>>> 20f347d6bf4a2bc89fc1bb812bdf4c6aae84fada
     }
   };
 

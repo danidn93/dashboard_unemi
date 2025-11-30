@@ -14,7 +14,10 @@ const CreateDataset = () => {
   const { toast } = useToast();
   const [name, setName] = useState("");
   const [descripcion, setDescripcion] = useState("");
+<<<<<<< HEAD
   const [periodo, setPeriodo] = useState("");
+=======
+>>>>>>> 20f347d6bf4a2bc89fc1bb812bdf4c6aae84fada
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -45,7 +48,10 @@ const CreateDataset = () => {
           user_id: user.id,
           nombre: name.trim(),
           descripcion: descripcion.trim() || null,
+<<<<<<< HEAD
           periodo: periodo.trim() || null,
+=======
+>>>>>>> 20f347d6bf4a2bc89fc1bb812bdf4c6aae84fada
         });
 
       if (error) throw error;
@@ -105,6 +111,7 @@ const CreateDataset = () => {
               </div>
 
               <div className="space-y-2">
+<<<<<<< HEAD
                 <Label htmlFor="periodo">Período</Label>
                 <Input
                   id="periodo"
@@ -121,6 +128,8 @@ const CreateDataset = () => {
               </div>
 
               <div className="space-y-2">
+=======
+>>>>>>> 20f347d6bf4a2bc89fc1bb812bdf4c6aae84fada
                 <Label htmlFor="descripcion">Descripción (Opcional)</Label>
                 <Textarea
                   id="descripcion"

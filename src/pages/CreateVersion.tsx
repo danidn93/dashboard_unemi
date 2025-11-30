@@ -10,7 +10,10 @@ import ColumnSelectionStep from "@/components/wizard/ColumnSelectionStep";
 import CriteriaSelectionStep from "@/components/wizard/CriteriaSelectionStep";
 import CommentsSelectionStep from "@/components/wizard/CommentsSelectionStep";
 import SummaryStep from "@/components/wizard/SummaryStep";
+<<<<<<< HEAD
 import PeriodoStep from "@/components/wizard/PeriodoStep";
+=======
+>>>>>>> 20f347d6bf4a2bc89fc1bb812bdf4c6aae84fada
 
 const steps = [
   { id: 1, title: "Archivo", description: "Sube tu archivo" },
@@ -18,8 +21,12 @@ const steps = [
   { id: 3, title: "Columnas", description: "Selecciona columnas" },
   { id: 4, title: "Criterios", description: "Define criterios" },
   { id: 5, title: "Comentarios", description: "Columna de comentarios" },
+<<<<<<< HEAD
   { id: 6, title: "Período", description: "Definir periodo académico" },
   { id: 7, title: "Resumen", description: "Confirma y crea" },
+=======
+  { id: 6, title: "Resumen", description: "Confirma y crea" },
+>>>>>>> 20f347d6bf4a2bc89fc1bb812bdf4c6aae84fada
 ];
 
 export interface WizardData {
@@ -30,7 +37,10 @@ export interface WizardData {
   carreraColumn: string;
   selectedCriteria: string[];
   comentariosColumn: string;
+<<<<<<< HEAD
   periodo: string;
+=======
+>>>>>>> 20f347d6bf4a2bc89fc1bb812bdf4c6aae84fada
 }
 
 const CreateVersion = () => {
@@ -45,7 +55,10 @@ const CreateVersion = () => {
     carreraColumn: "",
     selectedCriteria: [],
     comentariosColumn: "",
+<<<<<<< HEAD
     periodo: "",
+=======
+>>>>>>> 20f347d6bf4a2bc89fc1bb812bdf4c6aae84fada
   });
 
   const handleNext = () => {
@@ -109,6 +122,7 @@ const CreateVersion = () => {
             onBack={handleBack}
           />
         );
+<<<<<<< HEAD
       case 6: return <PeriodoStep 
                   wizardData={wizardData} 
                   updateWizardData={updateWizardData}
@@ -116,6 +130,9 @@ const CreateVersion = () => {
                   onBack={handleBack}
                 />;
       case 7:
+=======
+      case 6:
+>>>>>>> 20f347d6bf4a2bc89fc1bb812bdf4c6aae84fada
         return (
           <SummaryStep
             wizardData={wizardData}
